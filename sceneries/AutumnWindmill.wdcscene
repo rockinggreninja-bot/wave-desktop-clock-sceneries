@@ -1,0 +1,66 @@
+// @name Autumn Windmill
+// @author rockinggreninja-bot
+// @slot shore3
+
+// Rolling autumn hills
+let hill1 = blend(rgb(176, 128, 62), rgb(56, 44, 38), nightMix);
+let hill2 = blend(rgb(142, 98, 48), rgb(44, 34, 32), nightMix);
+fillEllipse(hill1, ox - 24*s, wy - 34*s, W*0.70, 50*s);
+fillEllipse(hill2, ox + W*0.36, wy - 38*s, W*0.76, 56*s);
+
+// Warm meadow bank
+fillGradRect(blend(rgb(162, 122, 54), rgb(48, 42, 34), nightMix),
+             blend(rgb(122, 88, 38), rgb(34, 30, 28), nightMix),
+             ox, wy - 10*s, W, 12*s);
+
+// Cozy Cottage (right)
+let cx = ox + W*0.72;
+let wallC = blend(rgb(236, 216, 182), rgb(88, 82, 84), nightMix);
+let roofC = blend(rgb(164, 72, 52), rgb(64, 32, 34), nightMix);
+fillRect(wallC, cx - 18*s, wy - 26*s, 36*s, 18*s);
+fillTri(roofC, cx - 22*s, wy - 26*s, cx, wy - 40*s, cx + 22*s, wy - 26*s);
+let winC = blend(rgb(142, 178, 206), rgb(255, 214, 108), nightMix);
+fillRect(winC, cx - 11*s, wy - 20*s, 7*s, 8*s);
+fillRect(winC, cx + 4*s, wy - 20*s, 7*s, 8*s);
+
+// Countryside Windmill (left-center)
+let mx = ox + W*0.32;
+let millC = blend(rgb(228, 208, 174), rgb(82, 78, 82), nightMix);
+fillQuad(millC, mx - 8*s, wy - 42*s, mx + 8*s, wy - 42*s, mx + 14*s, wy - 8*s, mx - 14*s, wy - 8*s);
+fillTri(roofC, mx - 10*s, wy - 42*s, mx, wy - 52*s, mx + 10*s, wy - 42*s);
+fillRect(winC, mx - 2.5*s, wy - 30*s, 5*s, 7*s);
+
+// Smoothly rotating Windmill Sails (boosted by hover & click)
+state.sailAng = state.sailAng + dt * (0.9 + hoverMix * 1.1 + clickEnv * 1.8);
+let hubX = mx;
+let hubY = wy - 40*s;
+let armC = blend(rgb(96, 66, 46), rgb(44, 34, 32), nightMix);
+let sailC = blend(rgba(246, 236, 214, 225), rgba(146, 138, 132, 225), nightMix);
+for k = 0, 3 {
+    let a = state.sailAng + k * pi() * 0.5;
+    let ex = hubX + cos(a) * 24*s;
+    let ey = hubY + sin(a) * 24*s;
+    drawLine(armC, 2.0*s, hubX, hubY, ex, ey);
+    let nx = -sin(a) * 5.5*s;
+    let ny = cos(a) * 5.5*s;
+    let bx = hubX + cos(a) * 7*s;
+    let by = hubY + sin(a) * 7*s;
+    fillQuad(sailC, bx, by, ex, ey, ex + nx, ey + ny, bx + nx, by + ny);
+}
+fillEllipse(armC, hubX - 2.5*s, hubY - 2.5*s, 5*s, 5*s);
+
+// Drifting Autumn Leaves
+let leafCount = 7 + floor(clickEnv * 7);
+for l = 0, 13 {
+    if (l <= leafCount && !storm) {
+        let lx = ox + mod(W*(0.08 + l*0.14) + time*(14 + hoverMix*8)*s, W);
+        let ly = wy - 48*s + mod(time*(12 + l*1.2)*s + l*8*s, 40*s);
+        let lc = (l % 2 == 0) ? rgb(228, 118, 44) : rgb(212, 68, 48);
+        fillEllipse(lc, lx, ly, 2.6*s, 1.5*s);
+    }
+}
+
+if (nightMix > 0.25) {
+    addReflection(0.32, 14*s, 7*s, 18, 4, rgba(255, 212, 108, 150), rgba(196, 128, 54, 45));
+    addReflection(0.72, 20*s, 10*s, 18, 4, rgba(255, 214, 112, 165), rgba(204, 134, 58, 50));
+}

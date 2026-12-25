@@ -1,0 +1,62 @@
+// @name Sakura Shrine
+// @author rockinggreninja-bot
+// @slot shore3
+
+// Distant misty hills
+let hillC = blend(rgb(62, 108, 86), rgb(18, 36, 42), nightMix);
+fillEllipse(hillC, ox - 20*s, wy - 36*s, W*0.65, 52*s);
+fillEllipse(hillC, ox + W*0.42, wy - 42*s, W*0.72, 58*s);
+
+// Stone Shrine Terrace
+let terrTop = blend(rgb(198, 192, 182), rgb(64, 66, 78), nightMix);
+let terrBot = blend(rgb(154, 148, 140), rgb(44, 46, 56), nightMix);
+fillGradRect(terrTop, terrBot, ox, wy - 9*s, W, 11*s);
+
+// Traditional Crimson Torii Gate (center)
+let tx = ox + W*0.50;
+let redP = blend(rgb(212, 58, 52), rgb(124, 34, 36), nightMix);
+let darkBeam = blend(rgb(42, 42, 48), rgb(20, 22, 30), nightMix);
+fillRect(redP, tx - 18*s, wy - 44*s, 4.5*s, 36*s);
+fillRect(redP, tx + 13.5*s, wy - 44*s, 4.5*s, 36*s);
+fillRect(redP, tx - 24*s, wy - 37*s, 48*s, 3.6*s);
+fillRect(redP, tx - 27*s, wy - 46*s, 54*s, 4.2*s);
+fillRect(darkBeam, tx - 29*s, wy - 49*s, 58*s, 3.2*s);
+
+// Glowing Stone Lanterns (left & right)
+let stoneC = blend(rgb(196, 194, 188), rgb(78, 82, 92), nightMix);
+let glowA = clamp(120 * max(0.3, nightMix) + hoverMix*50 + clickEnv*70, 0, 220);
+for i = 0, 1 {
+    let lx = ox + W*(0.24 + i*0.52);
+    fillRect(stoneC, lx - 2.2*s, wy - 20*s, 4.4*s, 12*s);
+    fillEllipse(rgba(255, 212, 112, glowA), lx - 7*s, wy - 28*s, 14*s, 14*s);
+    fillRect(rgb(255, 228, 140), lx - 2.2*s, wy - 23*s, 4.4*s, 4.2*s);
+    fillTri(stoneC, lx - 5*s, wy - 23*s, lx, wy - 27*s, lx + 5*s, wy - 23*s);
+}
+
+// Cherry Blossom Trees
+let trunkC = blend(rgb(96, 66, 52), rgb(44, 34, 36), nightMix);
+let sak1 = blend(rgb(248, 168, 196), rgb(146, 86, 118), nightMix);
+let sak2 = blend(rgb(255, 204, 222), rgb(176, 112, 144), nightMix);
+for t = 0, 1 {
+    let cx = ox + W*(0.13 + t*0.74);
+    fillRect(trunkC, cx - 2.5*s, wy - 36*s, 5*s, 28*s);
+    fillEllipse(sak1, cx - 18*s + sway*0.4, wy - 52*s, 36*s, 22*s);
+    fillEllipse(sak2, cx - 12*s + sway*0.5, wy - 56*s, 24*s, 16*s);
+}
+
+// Drifting Sakura Petals (boosted on hover/click)
+let pCount = 8 + floor(clickEnv * 8);
+for p = 0, 15 {
+    if (p <= pCount && !storm) {
+        let px = ox + mod(W*(0.1 + p*0.13) + time*(12 + hoverMix*10)*s, W);
+        let py = wy - 48*s + mod(time*(14 + p*1.5)*s + p*9*s, 42*s);
+        fillEllipse(rgba(255, 192, 214, 220), px, py, 2.4*s, 1.5*s);
+    }
+}
+
+// Wave 1 Night Reflections
+if (nightMix > 0.25) {
+    addReflection(0.24, 10*s, 5*s, 16, 4, rgba(255, 212, 108, 160), rgba(220, 140, 62, 50));
+    addReflection(0.50, 22*s, 12*s, 22, 5, rgba(224, 72, 68, 140), rgba(140, 38, 42, 45));
+    addReflection(0.76, 10*s, 5*s, 16, 4, rgba(255, 212, 108, 160), rgba(220, 140, 62, 50));
+}

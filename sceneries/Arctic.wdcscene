@@ -1,0 +1,38 @@
+// @name Arctic Iceberg & Penguin Floe
+// @author rockinggreninja-bot
+// @slot shore2
+
+let outC = rgba(68, 108, 148, 150);
+
+// 1. Crystalline icebergs
+let iceLit  = blend(rgb(232, 248, 255), rgb(146, 186, 224), nightMix);
+let iceMid  = blend(rgb(186, 224, 248), rgb(98, 138, 178), nightMix);
+let iceDark = blend(rgb(138, 188, 228), rgb(64, 98, 138), nightMix);
+
+fillTri(iceLit,  ox + W*0.10, wy, ox + W*0.24, wy - 62*s, ox + W*0.24, wy);
+fillTri(iceDark, ox + W*0.24, wy, ox + W*0.24, wy - 62*s, ox + W*0.39, wy);
+drawLine(outC, 1.0*s, ox + W*0.10, wy, ox + W*0.24, wy - 62*s);
+drawLine(outC, 1.0*s, ox + W*0.24, wy - 62*s, ox + W*0.39, wy);
+
+fillTri(iceLit, ox + W*0.64, wy, ox + W*0.76, wy - 44*s, ox + W*0.76, wy);
+fillTri(iceMid, ox + W*0.76, wy, ox + W*0.76, wy - 44*s, ox + W*0.89, wy);
+
+// 2. Drifting ice floe
+let fx = ox + W*0.50 + sin(time * 0.7) * 6*s;
+fillEllipse(iceLit, fx - 21*s, wy - 6*s, 42*s, 9.5*s);
+drawEllipse(outC, 1.0*s, fx - 21*s, wy - 6*s, 42*s, 9.5*s);
+if (snow > 0.35) {
+    fillEllipse(rgba(250, 253, 255, 245), fx - 17*s, wy - 7.5*s, 34*s, 5.5*s);
+}
+
+// 3. Waddling & belly-sliding penguin
+let slide = clickEnv * 18*s;
+let px = fx - 5*s + slide;
+let py = wy - 12*s + (clickEnv > 0.05 ? clickEnv * 4*s : abs(sin(time * 4.5)) * -2*s);
+fillEllipse(rgb(26, 32, 42), px - 3.5*s, py - 5.5*s, 7*s, 11*s);
+fillEllipse(rgb(246, 250, 255), px - 2*s, py - 2.5*s, 4*s, 6.8*s);
+fillTri(rgb(248, 152, 44), px + 2.5*s, py - 4*s, px + 5.5*s, py - 3.2*s, px + 2.5*s, py - 2.4*s);
+
+addReflection(0.25, 24*s, 14*s, 22, 5,
+              blend(rgba(218, 242, 255, 150), rgba(128, 178, 224, 140), nightMix),
+              rgba(112, 168, 216, 45));

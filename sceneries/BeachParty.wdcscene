@@ -1,0 +1,60 @@
+// @name Beach Festival & Night Party
+// @author rockinggreninja-bot
+// @slot shore3
+
+let outC = blend(rgba(68, 56, 42, 155), rgba(20, 24, 36, 155), nightMix);
+
+// 1. Wide golden beach
+fillGradRect(blend(rgb(244, 214, 154), rgb(96, 82, 66), nightMix),
+             blend(rgb(218, 182, 118), rgb(68, 58, 48), nightMix),
+             ox, wy - 9*s, W, 20*s);
+
+// 2. Thatched-roof beach bar / DJ hut
+let bx = ox + W * 0.10;
+let hutC = blend(rgb(174, 126, 74), rgb(64, 48, 38), nightMix);
+let thatchC = blend(rgb(214, 172, 94), rgb(74, 58, 42), nightMix);
+fillRect(hutC, bx, wy - 28*s, 38*s, 21*s);
+drawRect(outC, 1.0*s, bx, wy - 28*s, 38*s, 21*s);
+fillTri(thatchC, bx - 6*s, wy - 28*s, bx + 19*s, wy - 43*s, bx + 44*s, wy - 28*s);
+drawPoly(outC, 1.0*s, bx - 6*s, wy - 28*s, bx + 19*s, wy - 43*s, bx + 44*s, wy - 28*s);
+
+// 3. Swaying palm & festoon string lights
+let pxR = ox + W * 0.88;
+drawLine(blend(rgb(134, 92, 56), rgb(58, 46, 38), nightMix), 3.0*s, pxR, wy - 4*s, pxR - 5*s, wy - 36*s);
+drawBezier(rgba(60, 66, 78, 150), 1.0*s, bx + 36*s, wy - 31*s, ox + W*0.45, wy - 25*s, ox + W*0.65, wy - 25*s, pxR - 5*s, wy - 33*s);
+if (nightMix > 0.25) {
+    for b = 0, 8 {
+        let m = b % 4;
+        let bc = (m == 0) ? rgb(255, 96, 96) : (m == 1 ? rgb(255, 224, 86) : (m == 2 ? rgb(96, 236, 168) : rgb(96, 186, 255)));
+        fillEllipse(bc, ox + W*(0.24 + b*0.075) - 1.8*s, wy - 29*s, 3.6*s, 3.6*s);
+    }
+}
+
+// 4. Roaring bonfire at night
+let fx = ox + W * 0.56;
+if (nightMix > 0.25 && storm < 0.4 && rain < 0.45) {
+    let flk = sin(time * 11.5) * 2.8*s + clickEnv * 7.5*s;
+    fillEllipse(rgba(255, 132, 42, 110 * nightMix), fx - 14*s, wy - 26*s, 28*s, 24*s);
+    fillEllipse(rgba(255, 118, 42, 240), fx - 7.5*s, wy - 19*s - flk*0.5, 15*s, 17*s + flk);
+    fillEllipse(rgba(255, 228, 96, 250), fx - 3.8*s, wy - 13.5*s, 7.6*s, 10.5*s);
+}
+
+// 5. Dancing crowd & bouncing beach ball
+if (storm < 0.4 && rain < 0.45) {
+    for i = 0, 4 {
+        let dance = sin(time * 4.8 + i * 1.4) * 2.2 * s;
+        let cx = ox + W * (0.40 + i * 0.07 + (i >= 2 ? 0.10 : 0));
+        let headC = blend(rgb(232, 188, 154), rgb(38, 36, 48), nightMix);
+        let shC = (i == 0) ? rgb(242, 92, 86) : (i == 1 ? rgb(86, 186, 248) : (i == 2 ? rgb(252, 204, 72) : (i == 3 ? rgb(128, 224, 146) : rgb(212, 118, 244))));
+        fillEllipse(headC, cx - 2.3*s, wy - 19*s + dance, 4.6*s, 4.6*s);
+        fillRect(blend(shC, rgb(26, 28, 40), nightMix), cx - 2.2*s, wy - 14*s + dance, 4.4*s, 9*s);
+    }
+    let ballY = wy - 24*s - abs(sin(time * (3.2 + clickEnv * 4.8))) * (8.0 + clickEnv * 10.0) * s;
+    fillEllipse(rgb(255, 118, 86), ox + W*0.67, ballY, 5.2*s, 5.2*s);
+    drawEllipse(outC, 1.0*s, ox + W*0.67, ballY, 5.2*s, 5.2*s);
+}
+
+if (nightMix > 0.25) {
+    addReflection(0.56, 26*s, 14*s, 26, 6, rgba(255, 148, 56, 185), rgba(224, 72, 32, 65));
+    addReflection(0.24, 18*s, 10*s, 16, 4, rgba(255, 212, 92, 140), rgba(96, 186, 240, 45));
+}

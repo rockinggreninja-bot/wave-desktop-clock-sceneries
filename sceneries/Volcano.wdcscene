@@ -1,0 +1,59 @@
+// @name Volcanic Island & Waterfall
+// @author rockinggreninja-bot
+// @slot shore2
+
+let outC = blend(rgba(38, 34, 42, 160), rgba(18, 20, 32, 160), nightMix);
+
+// 1. Tropical island ridge
+let jungleC = blend(rgb(52, 118, 66), rgb(24, 48, 40), nightMix);
+fillQuad(jungleC, ox + W*0.04, wy, ox + W*0.24, wy - 28*s, ox + W*0.86, wy - 22*s, ox + W*0.96, wy);
+
+// 2. Volcanic cone
+let vx = ox + W * 0.54;
+let volcC = blend(rgb(92, 76, 78), rgb(44, 36, 48), nightMix);
+fillPoly(volcC,
+         vx - 68*s, wy,
+         vx - 26*s, wy - 46*s,
+         vx - 14*s, wy - 76*s,
+         vx + 14*s, wy - 76*s,
+         vx + 72*s, wy);
+drawPoly(outC, 1.0*s,
+         vx - 68*s, wy,
+         vx - 26*s, wy - 46*s,
+         vx - 14*s, wy - 76*s,
+         vx + 14*s, wy - 76*s,
+         vx + 72*s, wy);
+
+// 3. Crater lava glow & magma vein
+if (nightMix > 0.25 || clickEnv > 0.05) {
+    let glow = max(nightMix, clickEnv);
+    fillEllipse(rgba(255, 86, 28, 145 * glow), vx - 22*s, wy - 84*s, 44*s, 16*s);
+    fillEllipse(rgba(255, 168, 48, 250 * glow), vx - 13*s, wy - 79*s, 26*s, 7*s);
+    drawBezier(rgba(255, 112, 36, 210 * glow), 1.8*s,
+               vx - 4*s, wy - 75*s, vx - 10*s, wy - 58*s, vx - 4*s, wy - 42*s, vx - 12*s, wy - 26*s);
+}
+
+// 4. Rising crater smoke puffs
+let puffs = 4 + floor(clickEnv * 2);
+for i = 0, 5 {
+    if (i < puffs) {
+        let ph = mod(time * 0.36 + i / puffs, 1.0);
+        let sx = vx + sin(ph * 4.5 + i) * 8*s;
+        let sy = wy - 80*s - ph * 38*s;
+        let sr = (4.5 + ph * 7.0) * s;
+        let sa = sin(ph * pi()) * (145 + clickEnv * 70);
+        let smC = blend(rgba(212, 216, 224, sa), rgba(168, 162, 174, sa), nightMix);
+        fillEllipse(smC, sx - sr, sy - sr * 0.7, sr * 2.0, sr * 1.4);
+    }
+}
+
+// 5. Tropical waterfall + mist splash
+let wfW = (6.0 + (rain + storm) * 4.0) * s;
+let wfTop = blend(rgba(178, 236, 255, 235), rgba(118, 198, 242, 210), nightMix);
+let wfBot = blend(rgba(112, 196, 245, 220), rgba(68, 138, 192, 185), nightMix);
+fillGradRect(wfTop, wfBot, vx + 16*s, wy - 48*s, wfW, 48*s);
+fillEllipse(rgba(235, 248, 255, 165), vx + 13*s, wy - 5*s, wfW + 7*s, 7*s);
+
+addReflection(0.62, 14*s, 8*s, 20, 5,
+              blend(rgba(148, 222, 255, 145), rgba(255, 108, 42, 165), nightMix),
+              rgba(74, 128, 186, 50));

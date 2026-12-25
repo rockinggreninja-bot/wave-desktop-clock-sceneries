@@ -1,0 +1,288 @@
+// @name Animated City Skyline
+// @author rockinggreninja-bot
+// @slot shore2
+
+let night = isNight || stormDark;
+let beachLift = 0;
+if (shore1On > 0.5) { beachLift = 11 * s; }
+let by = wy + 8 * s - beachLift;
+let outC = rgba(24, 28, 40, lerp(225, 215, night));
+
+// 0. Distant background skyline silhouettes
+let bgC = rgba(148, 168, 190, 195);
+if (night) { bgC = rgba(22, 28, 46, 210); }
+fn drawBg(xf, bw, bh) { fillRect(bgC, ox + W * xf, by - bh * s, bw * s, (bh + 18) * s); }
+drawBg(0.09, 16, 44);
+drawBg(0.22, 20, 56);
+drawBg(0.41, 18, 66);
+drawBg(0.54, 22, 52);
+drawBg(0.72, 18, 60);
+drawBg(0.86, 16, 42);
+
+fn dayBody(idx) {
+    let m = idx % 4;
+    if (m == 0) { return rgb(214, 208, 198); }
+    if (m == 1) { return rgb(178, 198, 218); }
+    if (m == 2) { return rgb(142, 188, 218); }
+    return rgb(222, 186, 168);
+}
+fn nightBody(idx) {
+    let m = idx % 4;
+    if (m == 0) { return rgb(36, 44, 68); }
+    if (m == 1) { return rgb(30, 38, 58); }
+    if (m == 2) { return rgb(26, 36, 56); }
+    return rgb(44, 52, 76);
+}
+
+fn drawBldg(idx, xf, bw0, bh0, style, cols, rows) {
+    let bx = ox + W * xf;
+    let bw = bw0 * s;
+    let bh = bh0 * s;
+    let topY = by - bh;
+    let bc = dayBody(idx);
+    if (night) { bc = nightBody(idx); }
+    let shadeC = rgba(12, 16, 28, 90);
+
+    if (style == 2) {
+        pathBegin();
+        pathArc(bx, topY - 4 * s, bw, 12 * s, 180, 180);
+        pathLine(bx + bw, by + 18 * s);
+        pathLine(bx, by + 18 * s);
+        pathClose();
+        pathFill(bc);
+        if (!night) {
+            save();
+            pathClip();
+            fillPoly(rgba(255, 255, 255, 65),
+                     bx + 2 * s, by, bx + 9 * s, by, bx + bw, topY + 6 * s, bx + bw - 7 * s, topY + 6 * s);
+            restore();
+        }
+        pathStroke(outC, 1.0 * s);
+    } else {
+        fillRect(bc, bx, topY, bw, bh + 18 * s);
+        fillRect(shadeC, bx + bw * 0.76, topY, bw * 0.24, bh + 18 * s);
+        drawRect(outC, 1.0 * s, bx, topY, bw, bh + 18 * s);
+    }
+
+    if (style == 1 || style == 3) {
+        let capW = bw * 0.62;
+        let capH = 6.5 * s;
+        if (style == 3) { capH = 8.5 * s; }
+        fillRect(bc, bx + (bw - capW) * 0.5, topY - capH, capW, capH);
+        drawRect(outC, 1.0 * s, bx + (bw - capW) * 0.5, topY - capH, capW, capH);
+        if (style == 3) {
+            let c2W = bw * 0.34;
+            let c2H = 5.5 * s;
+            fillRect(bc, bx + (bw - c2W) * 0.5, topY - capH - c2H, c2W, c2H);
+            drawRect(outC, 1.0 * s, bx + (bw - c2W) * 0.5, topY - capH - c2H, c2W, c2H);
+            let sx = bx + bw * 0.5;
+            let sb = topY - capH - c2H;
+            let spC = rgba(65, 75, 90, 235);
+            if (night) { spC = rgba(185, 200, 225, 235); }
+            drawLine(spC, 1.35 * s, sx, sb, sx, sb - 11 * s);
+            if (night) {
+                let pulse = 0.5 + 0.5 * sin(time * 3.8);
+                let ba = 80 + pulse * 175;
+                fillEllipse(rgba(255, 72, 64, ba / 3), sx - 3.6 * s, sb - 14.6 * s, 7.2 * s, 7.2 * s);
+                fillEllipse(rgba(255, 84, 72, ba), sx - 1.6 * s, sb - 12.6 * s, 3.2 * s, 3.2 * s);
+            }
+        }
+    } else if (style == 5) {
+        fillTri(bc, bx, topY, bx + bw, topY - 7.5 * s, bx + bw, topY);
+        drawPoly(outC, 1.0 * s, bx, topY, bx + bw, topY - 7.5 * s, bx + bw, topY);
+    } else if (style == 4) {
+        let wx = bx + bw * 0.65;
+        let legC = rgba(75, 80, 90, 220);
+        if (night) { legC = rgba(110, 120, 140, 220); }
+        drawLine(legC, 1.0 * s, wx - 2.5 * s, topY, wx - 1.8 * s, topY - 4 * s);
+        drawLine(legC, 1.0 * s, wx + 2.5 * s, topY, wx + 1.8 * s, topY - 4 * s);
+        let tankC = rgb(168, 118, 82);
+        if (night) { tankC = rgb(72, 58, 56); }
+        fillRect(tankC, wx - 3.2 * s, topY - 9 * s, 6.4 * s, 5.2 * s);
+        drawRect(outC, 1.0 * s, wx - 3.2 * s, topY - 9 * s, 6.4 * s, 5.2 * s);
+    } else if (style == 6 && night) {
+        let sx = bx + bw * 0.5;
+        drawLine(rgba(175, 190, 215, 220), 1.1 * s, sx, topY, sx, topY - 8.5 * s);
+        let pulse = 0.5 + 0.5 * sin(time * 3.8 + 2.1);
+        fillEllipse(rgba(255, 84, 72, 80 + pulse * 175), sx - 1.4 * s, topY - 9.8 * s, 2.8 * s, 2.8 * s);
+    }
+
+    // Windows grid
+    let padX = 3.2 * s;
+    let padY = 4.5 * s;
+    let cellW = (bw - padX * 2) / cols;
+    let cellH = (bh - 20 * s) / rows;
+    let winW = max(1.8 * s, cellW * 0.56);
+    let winH = max(2.0 * s, cellH * 0.54);
+    for r = 0, rows - 1 {
+        for c = 0, cols - 1 {
+            let wwx = bx + padX + c * cellW + (cellW - winW) * 0.5;
+            let wwy = topY + padY + r * cellH;
+            if (night) {
+                let h = idx * 31 + r * 17 + c * 13;
+                let ph = time * (0.45 + (h % 5) * 0.12) + h * 0.7;
+                if (sin(ph) > -0.12 || (h % 4) == 0) {
+                    let wc = rgba(255, 214, 112, 245);
+                    if ((h % 5) == 0) { wc = rgba(126, 224, 248, 240); }
+                    fillRect(wc, wwx, wwy, winW, winH);
+                } else {
+                    fillRect(rgba(18, 24, 38, 180), wwx, wwy, winW, winH);
+                }
+            } else {
+                let sh = 0;
+                if (bu >= 0) {
+                    let dist = abs((wwx - ox) / max(1, W) - bu);
+                    if (dist < 0.14) { sh = 1 - dist / 0.14; }
+                }
+                fillRect(rgba(136 + sh * 116, 194 + sh * 58, 234 + sh * 21, 235), wwx, wwy, winW, winH);
+            }
+        }
+    }
+}
+
+drawBldg(0, 0.03, 24, 34, 0, 3, 4);
+drawBldg(1, 0.14, 27, 49, 1, 3, 6);
+drawBldg(2, 0.26, 25, 44, 2, 3, 5);
+drawBldg(3, 0.37, 30, 66, 3, 4, 8);
+drawBldg(4, 0.51, 26, 42, 4, 3, 5);
+drawBldg(5, 0.63, 25, 38, 5, 3, 4);
+drawBldg(6, 0.76, 28, 54, 6, 4, 7);
+
+// 2. Waterfront promenade & streetlamps
+let roadY = by - 12.5 * s;
+let roadC = rgba(78, 84, 96, 245);
+let curbC = rgba(196, 204, 214, 210);
+if (night) { roadC = rgba(28, 32, 44, 245); curbC = rgba(88, 100, 126, 210); }
+fillRect(roadC, ox, roadY, W, 16 * s);
+drawLine(curbC, 1.1 * s, ox, roadY, ox + W, roadY);
+
+for lp = 1, 4 {
+    let lx = ox + W * (lp * 0.20);
+    let postC = rgba(62, 68, 78, 220);
+    if (night) { postC = rgba(90, 100, 120, 220); }
+    drawLine(postC, 1.0 * s, lx, roadY, lx, roadY - 7 * s);
+    if (night) {
+        fillEllipse(rgba(255, 224, 132, 75), lx - 3.6 * s, roadY - 10.6 * s, 7.2 * s, 7.2 * s);
+        fillEllipse(rgba(255, 236, 168, 245), lx - 1.3 * s, roadY - 8.3 * s, 2.6 * s, 2.6 * s);
+    } else {
+        fillEllipse(rgba(220, 232, 242, 225), lx - 1.2 * s, roadY - 8.2 * s, 2.4 * s, 2.4 * s);
+    }
+}
+
+if (!night) {
+    // A. Spinning rooftop wind turbine
+    let tx = ox + W * 0.03 + 12 * s;
+    let ty = by - 34 * s;
+    drawLine(rgba(72, 80, 94, 230), 1.3 * s, tx, ty, tx, ty - 11 * s);
+    let hubY = ty - 11 * s;
+    let rSpd = 2.6;
+    if (isHover > 0.5 || bu >= 0) { rSpd = 6.5; }
+    let baseAng = time * rSpd;
+    for k = 0, 2 {
+        let a = baseAng + k * (2 * pi() / 3);
+        drawLineCap(rgba(248, 250, 252, 245), 1.5 * s, tx, hubY, tx + cos(a) * 6.5 * s, hubY + sin(a) * 6.5 * s);
+    }
+
+    // B. Swinging rooftop crane
+    let cx = ox + W * 0.76 + 28 * s * 0.45;
+    let cy = by - 54 * s;
+    drawLineCap(rgba(228, 152, 42, 235), 1.5 * s, cx, cy, cx, cy - 10 * s);
+    let swing = sin(time * 0.9) * 2.5 * s;
+    drawLineCap(rgba(228, 152, 42, 235), 1.5 * s, cx - 5 * s, cy - 9 * s, cx + 10 * s, cy - 10 * s + swing * 0.3);
+    drawLine(rgba(60, 64, 72, 200), 0.9 * s, cx + 8.5 * s, cy - 9.8 * s + swing * 0.3, cx + 8.5 * s + swing * 0.25, cy - 3.5 * s);
+
+    // C. Fluttering rooftop flag
+    let fx = ox + W * 0.63 + 25 * s * 0.72;
+    let fy = by - 38 * s - 5.5 * s;
+    drawLine(rgba(62, 68, 80, 230), 1.0 * s, fx, fy, fx, fy - 9 * s);
+    let wAmp = 1.1 * s;
+    if (bu >= 0 || isHover > 0.5) { wAmp = 2.2 * s; }
+    let fw = sin(time * 7.5) * wAmp;
+    fillTri(rgb(236, 78, 72), fx, fy - 9 * s, fx + 7.5 * s, fy - 7.3 * s + fw, fx, fy - 5.6 * s);
+
+    // D. Daytime waterfront tram & cars
+    let carSpd = 21;
+    if (bu >= 0) { carSpd = 36; }
+    for c = 0, 2 {
+        let rev = 0;
+        let cyCar = roadY + 3.6 * s;
+        if (c == 1) { rev = 1; cyCar = roadY + 1.8 * s; }
+        let ccx = wrapX(time + c * 9.0, carSpd + c * 4.0, 18 * s, rev);
+        if (c == 0) {
+            fillRoundRect(rgb(224, 72, 62), ccx - 8 * s, cyCar - 4.2 * s, 16 * s, 4.6 * s, 1.4 * s);
+            fillRect(rgba(236, 246, 255, 235), ccx - 5.8 * s, cyCar - 3.3 * s, 11.6 * s, 1.8 * s);
+            drawRoundRect(outC, 1.0 * s, ccx - 8 * s, cyCar - 4.2 * s, 16 * s, 4.6 * s, 1.4 * s);
+        } else {
+            let carCol = rgb(62, 164, 224);
+            if (c == 1) { carCol = rgb(246, 194, 58); }
+            fillRoundRect(carCol, ccx - 5 * s, cyCar - 3 * s, 10 * s, 3.2 * s, 1.2 * s);
+            drawRoundRect(outC, 1.0 * s, ccx - 5 * s, cyCar - 3 * s, 10 * s, 3.2 * s, 1.2 * s);
+        }
+    }
+
+    // E. Daytime burst balloons
+    if (bu >= 0) {
+        let ba = sin(bu * pi()) * 235;
+        for bi = 0, 2 {
+            let bx = ox + W * (0.22 + bi * 0.28) + sin(bu * 6 + bi) * 4 * s;
+            let bby = by - (38 + bi * 10) * s - bu * 26 * s;
+            let bc = rgba(244, 86, 94, ba);
+            if (bi == 1) { bc = rgba(250, 198, 62, ba); }
+            if (bi == 2) { bc = rgba(74, 186, 236, ba); }
+            fillEllipse(bc, bx - 2.6 * s, bby - 3.2 * s, 5.2 * s, 6.4 * s);
+        }
+    }
+} else {
+    // A. Pulsing neon rooftop sign
+    let nx = ox + W * 0.51 + 3 * s;
+    let ny = by - 42 * s - 5.2 * s;
+    let nPulse = 0.65 + 0.35 * sin(time * 4.2) + audio * 0.35;
+    fillRect(rgba(58, 224, 245, clamp(nPulse * 240, 0, 255)), nx, ny, 26 * 0.48 * s, 3.2 * s);
+
+    // B. Nighttime headlight & taillight streaks
+    for c = 0, 3 {
+        let rev = c % 2;
+        let ccx = wrapX(time + c * 7.2, 26 + c * 5, 18 * s, rev);
+        let ccy = roadY + lerp(3.6, 1.8, rev) * s;
+        let dir = lerp(1, -1, rev);
+        fillEllipse(rgba(255, 240, 152, 235), ccx + dir * 4.2 * s - 1.5 * s, ccy - 1.2 * s, 3 * s, 2.2 * s);
+        fillEllipse(rgba(255, 68, 62, 225), ccx - dir * 4.2 * s - 1.3 * s, ccy - 1.1 * s, 2.6 * s, 2 * s);
+    }
+
+    // C. Nighttime burst fireworks
+    if (bu >= 0) {
+        for f = 0, 1 {
+            let lu = clamp((bu - f * 0.22) / 0.78, 0, 1);
+            if (lu > 0 && lu < 1) {
+                let fx = ox + W * lerp(0.28, 0.72, f);
+                let fy = by - lerp(70, 64, f) * s;
+                let rad = lu * 16 * s;
+                let fa = (1 - lu) * 245;
+                let fwc = rgba(255, 198, 72, fa);
+                if (f == 1) { fwc = rgba(118, 226, 255, fa); }
+                for r = 0, 7 {
+                    let ang = r * (pi() / 4) + f * 0.4;
+                    drawLineCap(fwc, 1.3 * s,
+                                fx + cos(ang) * rad * 0.35, fy + sin(ang) * rad * 0.35,
+                                fx + cos(ang) * rad, fy + sin(ang) * rad);
+                }
+            }
+        }
+    }
+}
+
+// Wave 1 Water Reflections
+fn addCityRef(xf, wd, dp, isCyan) {
+    if (night) {
+        let tc = rgba(255, 214, 112, 175 * max(0.35, nightMix));
+        if (isCyan) { tc = rgba(72, 226, 248, 175 * max(0.35, nightMix)); }
+        addReflection(xf, wd * s, wd * 0.55 * s, dp, 7, tc, rgba(42, 62, 118, 60 * max(0.35, nightMix)));
+    } else {
+        addReflection(xf, wd * s, wd * 0.5 * s, dp, 6, rgba(168, 204, 232, 115 * dayMix), rgba(128, 166, 204, 45 * dayMix));
+    }
+}
+addCityRef(0.17, 16, 26, 0);
+addCityRef(0.30, 13, 22, 0);
+addCityRef(0.42, 20, 34, 0);
+addCityRef(0.56, 15, 24, 1);
+addCityRef(0.80, 17, 28, 0);

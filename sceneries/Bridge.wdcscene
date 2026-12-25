@@ -1,0 +1,499 @@
+// @name Twin-Tower Bridge
+// @author rockinggreninja-bot
+// @slot shore2
+
+let night = isNight;
+let beachLift = 0;
+if (shore1On > 0.5) { beachLift = 12 * s; }
+let by = wy + 8 * s - beachLift;
+let outC = rgba(20, 24, 36, lerp(225, 215, night));
+
+// Palette
+let stoneCol = rgb(242, 216, 176);
+let stoneShade = rgb(204, 172, 130);
+let pierCol = rgb(208, 180, 142);
+let roofCol = rgb(50, 64, 90);
+let steelCol = rgb(42, 122, 206);
+let steelHi = rgba(178, 226, 255, 225);
+let roadCol = rgb(56, 62, 74);
+if (stormDark) {
+    stoneCol = rgb(198, 178, 148);
+    stoneShade = rgb(164, 144, 118);
+    roadCol = rgb(44, 52, 68);
+}
+if (night) {
+    stoneCol = rgb(62, 68, 92);
+    stoneShade = rgb(42, 46, 66);
+    pierCol = rgb(48, 52, 72);
+    roofCol = rgb(26, 36, 58);
+    steelCol = rgb(36, 78, 142);
+    steelHi = rgba(96, 158, 224, 215);
+    roadCol = rgb(24, 28, 42);
+}
+
+// 0. Distant Misty Riverfront Silhouette
+let hTop = rgba(152, 174, 196, 165);
+let hBot = rgba(126, 148, 172, 185);
+if (stormDark) { hTop = rgba(96, 110, 128, 170); hBot = rgba(78, 92, 110, 185); }
+if (night) { hTop = rgba(22, 28, 46, 165); hBot = rgba(18, 22, 38, 185); }
+fn bgH(i) {
+    if (i == 0) { return 16; } if (i == 1) { return 24; } if (i == 2) { return 19; }
+    if (i == 3) { return 30; } if (i == 4) { return 15; } if (i == 5) { return 26; }
+    if (i == 6) { return 21; } if (i == 7) { return 28; } return 17;
+}
+for i = 0, 8 {
+    let bx = ox + W * (i * 0.112);
+    let bw = W * 0.118;
+    let bh = bgH(i) * s;
+    fillGradRect(hTop, hBot, bx, by - bh, bw, bh + 12 * s);
+    if (i == 3) { fillPie(hTop, bx + bw * 0.18, by - bh - 9 * s, bw * 0.64, 14 * s, 180, 180); }
+}
+
+let tX0 = ox + W * 0.17;
+let tX1 = ox + W * 0.83;
+let tw = 18 * s;
+let th = 59 * s;
+let pierH = 14.5 * s;
+let deckY = by - pierH;
+let skyY = by - th * 0.78;
+
+// 1. Curved Catenary Suspension Cables + Suspender Rods
+let l0x = ox - 2; let l0y = deckY - 1 * s;
+let l1x = tX0 - tw * 0.45; let l1y = skyY + 2.5 * s;
+let lc1x = lerp(l0x, l1x, 0.45); let lc1y = lerp(l0y, l1y, 0.18);
+let lc2x = lerp(l0x, l1x, 0.78); let lc2y = lerp(l0y, l1y, 0.55);
+drawBezier(rgba(20, 24, 36, 215), 2.5 * s, l0x, l0y, lc1x, lc1y, lc2x, lc2y, l1x, l1y);
+drawBezier(steelCol, 1.4 * s, l0x, l0y, lc1x, lc1y, lc2x, lc2y, l1x, l1y);
+
+let r0x = tX1 + tw * 0.45; let r0y = skyY + 2.5 * s;
+let r1x = ox + W + 2; let r1y = deckY - 1 * s;
+let rc1x = lerp(r0x, r1x, 0.22); let rc1y = lerp(r0y, r1y, 0.45);
+let rc2x = lerp(r0x, r1x, 0.55); let rc2y = lerp(r0y, r1y, 0.82);
+drawBezier(rgba(20, 24, 36, 215), 2.5 * s, r0x, r0y, rc1x, rc1y, rc2x, rc2y, r1x, r1y);
+drawBezier(steelCol, 1.4 * s, r0x, r0y, rc1x, rc1y, rc2x, rc2y, r1x, r1y);
+
+if (isSnow) {
+    drawBezier(rgba(244, 249, 255, 235), 1.1 * s, l0x, l0y - 0.8 * s, lc1x, lc1y - 0.8 * s, lc2x, lc2y - 0.8 * s, l1x, l1y - 0.8 * s);
+    drawBezier(rgba(244, 249, 255, 235), 1.1 * s, r0x, r0y - 0.8 * s, rc1x, rc1y - 0.8 * s, rc2x, rc2y - 0.8 * s, r1x, r1y - 0.8 * s);
+}
+for k = 1, 3 {
+    let t = k * 0.25;
+    let lx = lerp(l0x, l1x, t);
+    drawLine(withAlpha(steelCol, 190), 0.85 * s, lx, lerp(l0y, l1y, t * t), lx, deckY);
+    let rx = lerp(r0x, r1x, t);
+    drawLine(withAlpha(steelCol, 190), 0.85 * s, rx, lerp(r0y, r1y, 1 - (1 - t) * (1 - t)), rx, deckY);
+}
+
+// 2. Upper Glass-and-Steel Skywalk with Pedestrians & Flags
+let swX = tX0 + tw * 0.42;
+let swW = (tX1 - tw * 0.42) - swX;
+let swH = 6.4 * s;
+let gallC = rgba(178, 218, 244, 215);
+if (night) { gallC = rgba(255, 214, 118, 235); }
+fillRect(gallC, swX, skyY + 1 * s, swW, swH - 2 * s);
+
+for p = 0, 2 {
+    let u = mod(time * (0.045 + p * 0.012) + p * 0.34, 1.0);
+    if (p == 1) { u = 1 - u; }
+    let px = swX + 6 * s + (swW - 12 * s) * u;
+    let py = skyY + swH - 1.2 * s;
+    let pedC = rgba(216, 72, 74, 245);
+    if (p == 1) { pedC = rgba(52, 138, 204, 245); }
+    if (p == 2) { pedC = rgba(76, 174, 112, 245); }
+    if (night) { pedC = rgba(32, 36, 50, 230); }
+    fillRect(pedC, px - 0.9 * s, py - 3.6 * s, 1.8 * s, 3.4 * s);
+    fillEllipse(pedC, px - 0.8 * s, py - 5 * s, 1.6 * s, 1.6 * s);
+    if (stormDark) {
+        let umbC = rgba(68, 168, 224, 240);
+        if (p == 0) { umbC = rgba(234, 76, 72, 240); }
+        fillPie(umbC, px - 2.6 * s, py - 7.6 * s, 5.2 * s, 3.4 * s, 180, 180);
+    }
+}
+drawLine(steelCol, 1.3 * s, swX, skyY, swX + swW, skyY);
+drawLine(steelCol, 1.3 * s, swX, skyY + swH, swX + swW, skyY + swH);
+let segW = swW / 12;
+for i = 0, 11 {
+    let x0 = swX + i * segW;
+    drawLine(steelHi, 0.85 * s, x0, skyY, x0 + segW, skyY + swH);
+    drawLine(steelHi, 0.85 * s, x0 + segW, skyY, x0, skyY + swH);
+}
+drawRect(outC, 1.0 * s, swX, skyY, swW, swH);
+if (isSnow) { fillRect(rgba(245, 250, 255, 242), swX, skyY - 1.4 * s, swW, 1.5 * s); }
+
+let midX = ox + W * 0.50;
+fillEllipse(rgb(248, 202, 72), midX - 3.6 * s, skyY - 1.2 * s, 7.2 * s, 8.2 * s);
+drawEllipse(outC, 1.0 * s, midX - 3.6 * s, skyY - 1.2 * s, 7.2 * s, 8.2 * s);
+
+if (!night) {
+    for f = 0, 1 {
+        let fx = swX + swW * lerp(0.25, 0.75, f);
+        drawLine(rgba(58, 64, 76, 230), 1.0 * s, fx, skyY, fx, skyY - 8.5 * s);
+        let wAmp = lerp(1.0, 1.8, stormDark) * s;
+        if (bu >= 0) { wAmp = wAmp + sin(bu * pi()) * 1.1 * s; }
+        else if (isHover > 0.5) { wAmp = wAmp + 0.8 * s; }
+        let fw = sin(cloudTime * lerp(7.2, 10.5, stormDark) + f * 1.8) * wAmp;
+        let flC = rgb(42, 118, 204);
+        if (f == 0) { flC = rgb(224, 62, 68); }
+        fillTri(flC, fx, skyY - 8.5 * s, fx + 7 * s, skyY - 7 * s + fw, fx, skyY - 5.5 * s);
+    }
+}
+
+// 3. Persistent 3-Stage Drawbridge Traffic State Machine (Stage 0=normal, 1=clear & stop, 2=raised + big ship)
+if (state.init == 0) {
+    state.init = 1;
+    state.v0 = 0.08; state.s0 = 0.060;
+    state.v1 = 0.52; state.s1 = 0.072;
+    state.v2 = 0.78; state.s2 = 0.046;
+    state.v3 = 0.24; state.s3 = 0.056;
+    state.v4 = 0.34; state.s4 = 0.032;
+    state.v5 = 0.68; state.s5 = 0.030;
+    state.stage = 0; state.drawStart = 0; state.hoverConsumed = 0;
+}
+if (isHover < 0.5) { state.hoverConsumed = 0; }
+let trigHover = isHover > 0.5 && state.hoverConsumed < 0.5;
+if (state.stage == 0 && (newClick > 0.5 || trigHover || eggBridgeU >= 0)) {
+    state.stage = 1;
+    state.hoverConsumed = 1;
+}
+let gateL = 0.105;
+let gateR = 0.895;
+
+fn stepVeh(idx, x, spd, baseSpd, dir) {
+    let stage = state.stage;
+    if (stage == 0) {
+        spd = lerp(spd, baseSpd * speedScale, clamp(dt * 4.5, 0, 1));
+        x = x + dir * spd * dt;
+    } else {
+        let onB = x > gateL && x < gateR;
+        if (stage == 1 && onB) {
+            spd = lerp(spd, baseSpd * speedScale * 2.8, clamp(dt * 6.5, 0, 1));
+            x = x + dir * spd * dt;
+        } else if (dir > 0 && x <= gateL) {
+            let stopX = gateL - 0.015 - (idx % 3) * 0.042;
+            let dist = stopX - x;
+            if (dist <= 0.002) { x = stopX; spd = 0; }
+            else {
+                let maxV = min(baseSpd * speedScale, dist * 3.5);
+                spd = lerp(spd, maxV, clamp(dt * 6.0, 0, 1));
+                x = x + spd * dt;
+            }
+        } else if (dir < 0 && x >= gateR) {
+            let stopX = gateR + 0.015 + (idx % 3) * 0.042;
+            let dist = x - stopX;
+            if (dist <= 0.002) { x = stopX; spd = 0; }
+            else {
+                let maxV = min(baseSpd * speedScale, dist * 3.5);
+                spd = lerp(spd, maxV, clamp(dt * 6.0, 0, 1));
+                x = x - spd * dt;
+            }
+        } else {
+            spd = lerp(spd, baseSpd * speedScale * 1.8, clamp(dt * 4.0, 0, 1));
+            x = x + dir * spd * dt;
+        }
+    }
+    if (dir > 0 && x > 1.12) { x = -0.12; }
+    if (dir < 0 && x < -0.12) { x = 1.12; }
+    if (idx == 0) { state.v0 = x; state.s0 = spd; }
+    if (idx == 1) { state.v1 = x; state.s1 = spd; }
+    if (idx == 2) { state.v2 = x; state.s2 = spd; }
+    if (idx == 3) { state.v3 = x; state.s3 = spd; }
+    if (idx == 4) { state.v4 = x; state.s4 = spd; }
+    if (idx == 5) { state.v5 = x; state.s5 = spd; }
+    return x;
+}
+
+let vx0 = stepVeh(0, state.v0, state.s0, 0.060,  1);
+let vx1 = stepVeh(1, state.v1, state.s1, 0.072, -1);
+let vx2 = stepVeh(2, state.v2, state.s2, 0.046,  1);
+let vx3 = stepVeh(3, state.v3, state.s3, 0.056, -1);
+let vx4 = stepVeh(4, state.v4, state.s4, 0.032,  1);
+let vx5 = stepVeh(5, state.v5, state.s5, 0.030, -1);
+
+fn onSpan(x) { return x > gateL - 0.005 && x < gateR + 0.005; }
+if (state.stage == 1) {
+    if (!onSpan(vx0) && !onSpan(vx1) && !onSpan(vx2) && !onSpan(vx3) && !onSpan(vx4) && !onSpan(vx5)) {
+        state.stage = 2;
+        state.drawStart = nowSec;
+    }
+}
+
+let drawU = -1;
+let lift = 0;
+if (state.stage == 2) {
+    let el = nowSec - state.drawStart;
+    if (el >= 7.6) { state.stage = 0; }
+    else {
+        drawU = el / 7.6;
+        lift = smoothstep(0.0, 0.22, drawU) * (1 - smoothstep(0.78, 1.0, drawU));
+    }
+}
+state.active = (state.stage != 0);
+
+let inL = tX0 + tw * 0.42;
+let inR = tX1 - tw * 0.42;
+let spanW = inR - inL;
+if (lift <= 0.02) {
+    fillRect(roadCol, ox, deckY - 3.8 * s, W, 3.8 * s);
+    if (stormDark) { drawLine(rgba(196, 224, 248, 85), 0.75 * s, ox, deckY - 0.8 * s, ox + W, deckY - 0.8 * s); }
+    fillRect(steelCol, ox, deckY, W, 4 * s);
+    drawRect(outC, 1.0 * s, ox, deckY, W, 4 * s);
+} else {
+    fillRect(roadCol, ox, deckY - 3.8 * s, inL - ox, 3.8 * s);
+    fillRect(steelCol, ox, deckY, inL - ox, 4 * s);
+    drawRect(outC, 1.0 * s, ox, deckY, inL - ox, 4 * s);
+    fillRect(roadCol, inR, deckY - 3.8 * s, (ox + W) - inR, 3.8 * s);
+    fillRect(steelCol, inR, deckY, (ox + W) - inR, 4 * s);
+    drawRect(outC, 1.0 * s, inR, deckY, (ox + W) - inR, 4 * s);
+
+    // Tall-masted ship sailing through the raised drawbridge
+    let shipU = clamp((drawU - 0.12) / 0.74, 0, 1);
+    let sx = ox + W * (0.18 + shipU * 0.64);
+    let sy = by - 2 * s;
+    let sa = clamp(sin(shipU * pi()) * 255, 0, 255);
+    fillQuad(rgba(108, 58, 36, sa),
+             sx - 17.5 * s, sy - 5.2 * s, sx + 18.5 * s, sy - 5.2 * s, sx + 12.5 * s, sy + 2.6 * s, sx - 12 * s, sy + 2.6 * s);
+    fillRect(rgba(212, 74, 58, sa), sx - 15.2 * s, sy - 2.2 * s, 30 * s, 1.4 * s);
+    fillRect(rgba(238, 232, 216, sa), sx - 8.5 * s, sy - 9.2 * s, 12.5 * s, 4 * s);
+    fillRect(rgba(238, 232, 216, sa), sx - 5 * s, sy - 12.2 * s, 6.5 * s, 3 * s);
+    if (night) {
+        for pw = 0, 2 { fillEllipse(rgba(255, 224, 118, sa), sx - 6.8 * s + pw * 3.8 * s, sy - 7.8 * s, 1.6 * s, 1.6 * s); }
+    }
+    drawLine(rgba(88, 54, 34, sa), 1.6 * s, sx - 2.5 * s, sy - 5.2 * s, sx - 2.5 * s, sy - 32 * s);
+    drawLine(rgba(88, 54, 34, sa), 1.6 * s, sx + 6.5 * s, sy - 5.2 * s, sx + 6.5 * s, sy - 25 * s);
+    fillTri(rgba(246, 242, 230, sa), sx - 1.8 * s, sy - 30.5 * s, sx + 5.8 * s, sy - 11.5 * s, sx - 1.8 * s, sy - 10.2 * s);
+    fillTri(rgba(246, 242, 230, sa), sx + 7.2 * s, sy - 24 * s, sx + 15.5 * s, sy - 9.5 * s, sx + 7.2 * s, sy - 8.8 * s);
+    drawLine(rgba(226, 242, 255, sa * 0.65), 1.0 * s, sx - 13 * s, sy + 2.8 * s, sx + 14.5 * s, sy + 2.8 * s);
+
+    // Raised twin bascule leaves
+    let leafW = spanW * 0.5;
+    let ang = lift * 44;
+    save(); translate(inL, deckY); rotate(-ang);
+    fillRect(roadCol, 0, -3.5 * s, leafW, 3.5 * s);
+    fillRect(steelCol, 0, 0, leafW, 3.8 * s);
+    drawRect(outC, 1.0 * s, 0, 0, leafW, 3.8 * s);
+    restore();
+    save(); translate(inR, deckY); rotate(ang);
+    fillRect(roadCol, -leafW, -3.5 * s, leafW, 3.5 * s);
+    fillRect(steelCol, -leafW, 0, leafW, 3.8 * s);
+    drawRect(outC, 1.0 * s, -leafW, 0, leafW, 3.8 * s);
+    restore();
+}
+
+// Arched steel truss
+drawArc(steelCol, 1.9 * s, inL, deckY + 0.8 * s, spanW, 12 * s, 180, 180);
+drawArc(steelHi, 0.85 * s, inL, deckY + 1.2 * s, spanW, 11.2 * s, 180, 180);
+
+// Traffic gates & warning lights
+if (state.stage != 0) {
+    let blink = 0.5 + 0.5 * sin(time * 11);
+    for side = 0, 1 {
+        let gx = ox + W * lerp(gateL, gateR, side);
+        let dirG = lerp(-1, 1, side);
+        drawLine(rgba(232, 62, 54, 245), 1.4 * s, gx, deckY - 4 * s, gx + dirG * 6.5 * s, deckY - 4 * s);
+        fillEllipse(rgba(255, 68, 52, 120 + blink * 135), gx - 1.4 * s, deckY - 7.8 * s, 2.8 * s, 2.8 * s);
+    }
+}
+
+// Deck lampposts
+for lp = 1, 9 {
+    let lx = ox + W * (lp * 0.10);
+    if (!(lift > 0.02 && lx > inL && lx < inR)) {
+        drawLine(rgba(42, 48, 60, 205), 0.75 * s, lx, deckY - 3.8 * s, lx, deckY - 6.2 * s);
+        if (night || stormDark) {
+            let twL = 0.7 + 0.3 * sin(time * 3 + lp * 1.1);
+            fillEllipse(rgba(255, 224, 128, twL * lerp(55, 95, night)), lx - 3 * s, deckY - 9.2 * s, 6 * s, 6 * s);
+            fillEllipse(rgba(255, 238, 174, 245), lx - 1 * s, deckY - 7.2 * s, 2 * s, 2 * s);
+        }
+    }
+}
+
+// 4. Twin Gothic Bridge Towers
+for t = 0, 1 {
+    let cx = lerp(tX0, tX1, t);
+    let bx = cx - tw * 0.5;
+    let topY = by - th;
+
+    fillQuad(pierCol, bx - 3.6 * s, by + 18 * s, bx - 2 * s, deckY - 1.5 * s, bx + tw + 2 * s, deckY - 1.5 * s, bx + tw + 3.6 * s, by + 18 * s);
+    drawPoly(outC, 1.0 * s, bx - 3.6 * s, by + 18 * s, bx - 2 * s, deckY - 1.5 * s, bx + tw + 2 * s, deckY - 1.5 * s, bx + tw + 3.6 * s, by + 18 * s);
+
+    fillGradRectH(stoneCol, stoneShade, bx, topY, tw, th - pierH);
+    drawRect(outC, 1.0 * s, bx, topY, tw, th - pierH);
+    fillRect(stoneShade, bx, topY, 2.2 * s, th - pierH);
+    fillRect(stoneShade, bx + tw - 2.2 * s, topY, 2.2 * s, th - pierH);
+
+    let portC = rgba(38, 44, 58, 240);
+    if (night) { portC = rgba(16, 20, 32, 240); }
+    pathBegin();
+    pathArc(cx - 4.2 * s, deckY - 8.8 * s, 8.4 * s, 7.6 * s, 180, 180);
+    pathLine(cx + 4.2 * s, deckY - 1.5 * s);
+    pathLine(cx - 4.2 * s, deckY - 1.5 * s);
+    pathClose();
+    pathFill(portC);
+    pathStroke(outC, 1.0 * s);
+
+    fillRect(stoneShade, bx - 1.5 * s, topY + th * 0.33, tw + 3 * s, 1.8 * s);
+    drawRect(outC, 1.0 * s, bx - 1.5 * s, topY + th * 0.33, tw + 3 * s, 1.8 * s);
+    fillRect(stoneShade, bx - 1.5 * s, topY + th * 0.55, tw + 3 * s, 1.8 * s);
+    drawRect(outC, 1.0 * s, bx - 1.5 * s, topY + th * 0.55, tw + 3 * s, 1.8 * s);
+
+    fillTri(roofCol, bx + 1.4 * s, topY, cx, topY - 15.5 * s, bx + tw - 1.4 * s, topY);
+    drawPoly(outC, 1.0 * s, bx + 1.4 * s, topY, cx, topY - 15.5 * s, bx + tw - 1.4 * s, topY);
+    if (isSnow) {
+        drawLineCap(rgba(245, 250, 255, 245), 1.8 * s, bx + 1.4 * s, topY, cx, topY - 15.5 * s);
+        drawLineCap(rgba(245, 250, 255, 245), 1.8 * s, cx, topY - 15.5 * s, bx + tw - 1.4 * s, topY);
+    }
+    for sd = 0, 1 {
+        let tx = bx + lerp(1.4 * s, tw - 1.4 * s, sd);
+        fillTri(stoneCol, tx - 2.2 * s, topY, tx, topY - 8.2 * s, tx + 2.2 * s, topY);
+        drawPoly(outC, 1.0 * s, tx - 2.2 * s, topY, tx, topY - 8.2 * s, tx + 2.2 * s, topY);
+        if (isSnow) {
+            drawLineCap(rgba(245, 250, 255, 245), 1.2 * s, tx - 2.2 * s, topY, tx, topY - 8.2 * s);
+            drawLineCap(rgba(245, 250, 255, 245), 1.2 * s, tx, topY - 8.2 * s, tx + 2.2 * s, topY);
+        }
+    }
+    drawLine(rgba(248, 202, 72, 245), 1.4 * s, cx, topY - 15.5 * s, cx, topY - 20 * s);
+
+    if (night) {
+        fillEllipse(rgba(255, 210, 108, 34), cx - 9 * s, topY - 14 * s, 18 * s, 20 * s);
+        let pulse = 0.5 + 0.5 * sin(time * 3.8 + t * 1.6);
+        let ba = 80 + pulse * 175;
+        fillEllipse(rgba(255, 72, 64, ba / 3), cx - 3.6 * s, topY - 23.5 * s, 7.2 * s, 7.2 * s);
+        fillEllipse(rgba(255, 84, 72, ba), cx - 1.5 * s, topY - 21.5 * s, 3 * s, 3 * s);
+    } else {
+        let gEnv = 0;
+        if (bu >= 0) { gEnv = sin(bu * pi()); }
+        else if (isHover > 0.5) { gEnv = 0.6; }
+        let gfl = gEnv * abs(sin(time * 12 + t)) * 2.4 * s;
+        let gx = bx + lerp(1.4 * s, tw - 1.4 * s, t);
+        let gy = topY - 8.8 * s - gfl;
+        fillEllipse(rgba(246, 248, 252, 245), gx - 1.5 * s, gy - 1.1 * s, 3 * s, 1.8 * s);
+        drawLine(rgba(224, 230, 238, 245), 0.9 * s, gx - 2.6 * s, gy - 0.8 * s - gfl * 0.5, gx, gy - 0.2 * s);
+        drawLine(rgba(224, 230, 238, 245), 0.9 * s, gx, gy - 0.2 * s, gx + 2.6 * s, gy - 0.8 * s - gfl * 0.5);
+    }
+
+    // Gothic windows
+    for r = 0, 1 {
+        for c = 0, 1 {
+            let wx = bx + 3.9 * s + c * 6.8 * s;
+            let wyW = topY + 5 * s + r * 11.2 * s;
+            let wc = rgba(136, 194, 234, 235);
+            if (night || stormDark) {
+                let h = t * 17 + r * 11 + c * 7;
+                if (sin(time * 0.6 + h) > -0.35) { wc = rgba(255, 214, 114, 245); }
+                else { wc = rgba(22, 28, 42, 190); }
+            } else if (bu >= 0) {
+                let d = abs((wx - ox) / max(1, W) - bu);
+                if (d < 0.14) {
+                    let sh = 1 - d / 0.14;
+                    wc = rgba(136 + sh * 115, 194 + sh * 58, 234 + sh * 21, 235);
+                }
+            }
+            fillRect(wc, wx, wyW, 3 * s, 5.2 * s);
+            fillPie(wc, wx, wyW - 1.4 * s, 3 * s, 2.8 * s, 180, 180);
+        }
+    }
+}
+
+// 5. Persistent Traffic
+fn drawDayCar(xFrac, dir, kind) {
+    let cx = ox + W * xFrac;
+    let cy = deckY - lerp(1.0, 2.2, dir < 0) * s;
+    if (kind == 2) {
+        fillRoundRect(rgb(218, 52, 52), cx - 7.5 * s, cy - 6.6 * s, 15 * s, 5.8 * s, 1.3 * s);
+        let winC = rgba(214, 240, 255, 235);
+        if (stormDark) { winC = rgba(255, 224, 132, 245); }
+        fillRect(winC, cx - 5.8 * s, cy - 5.8 * s, 11.6 * s, 1.6 * s);
+        fillRect(winC, cx - 5.8 * s, cy - 3.4 * s, 11.6 * s, 1.5 * s);
+        drawRoundRect(outC, 1.0 * s, cx - 7.5 * s, cy - 6.6 * s, 15 * s, 5.8 * s, 1.3 * s);
+        for w = 0, 1 {
+            let wx = cx + lerp(-4.4, 4.4, w) * s;
+            fillEllipse(rgb(28, 30, 36), wx - 1.3 * s, cy - 1.3 * s, 2.6 * s, 2.6 * s);
+            fillEllipse(rgb(200, 206, 214), wx - 0.55 * s, cy - 0.55 * s, 1.1 * s, 1.1 * s);
+        }
+    } else {
+        let cc = rgb(42, 168, 178);
+        if (kind == 1) { cc = rgb(246, 194, 52); }
+        fillRoundRect(cc, cx - 5.8 * s, cy - 3 * s, 11.6 * s, 2.3 * s, 0.9 * s);
+        fillQuad(cc, cx - 3.4 * s * dir, cy - 3 * s, cx - 2 * s * dir, cy - 5 * s, cx + 1.8 * s * dir, cy - 5 * s, cx + 3.4 * s * dir, cy - 3 * s);
+        drawPoly(outC, 1.0 * s, cx - 3.4 * s * dir, cy - 3 * s, cx - 2 * s * dir, cy - 5 * s, cx + 1.8 * s * dir, cy - 5 * s, cx + 3.4 * s * dir, cy - 3 * s);
+        drawRoundRect(outC, 1.0 * s, cx - 5.8 * s, cy - 3 * s, 11.6 * s, 2.3 * s, 0.9 * s);
+        fillQuad(rgba(198, 232, 250, 235), cx - 2.6 * s * dir, cy - 3.2 * s, cx - 1.6 * s * dir, cy - 4.5 * s, cx + 1.4 * s * dir, cy - 4.5 * s, cx + 2.6 * s * dir, cy - 3.2 * s);
+        if (kind == 1) { fillRect(rgb(250, 248, 224), cx - 1 * s, cy - 5.9 * s, 2 * s, 0.9 * s); }
+        if (stormDark) { fillTri(rgba(255, 240, 152, 55), cx + dir * 5.2 * s, cy - 1.8 * s, cx + dir * 13 * s, cy - 3.5 * s, cx + dir * 13 * s, cy + 0.5 * s); }
+        fillEllipse(rgba(255, 246, 180, 235), cx + 5 * s * dir - 0.7 * s, cy - 2.3 * s, 1.4 * s, 1.2 * s);
+        fillEllipse(rgba(232, 56, 52, 235), cx - 5.2 * s * dir - 0.6 * s, cy - 2.3 * s, 1.2 * s, 1.2 * s);
+        for w = 0, 1 {
+            let wx = cx + lerp(-3.3, 3.3, w) * s;
+            fillEllipse(rgb(28, 30, 36), wx - 1.2 * s, cy - 1.2 * s, 2.4 * s, 2.4 * s);
+            fillEllipse(rgb(200, 206, 214), wx - 0.5 * s, cy - 0.5 * s, 1 * s, 1 * s);
+        }
+    }
+}
+
+fn drawNightCar(xFrac, dir) {
+    let cx = ox + W * xFrac;
+    let cy = deckY - lerp(1.2, 2.2, dir < 0) * s;
+    fillTri(rgba(255, 240, 152, 55), cx + dir * 4.2 * s, cy - 0.3 * s, cx + dir * 13 * s, cy - 2.2 * s, cx + dir * 13 * s, cy + 1.4 * s);
+    fillEllipse(rgba(255, 240, 152, 235), cx + dir * 4 * s - 1.4 * s, cy - 1.1 * s, 2.8 * s, 2 * s);
+    fillEllipse(rgba(255, 68, 62, 225), cx - dir * 4 * s - 1.2 * s, cy - 1 * s, 2.4 * s, 1.8 * s);
+}
+
+if (!night) {
+    drawDayCar(vx0,  1, 0);
+    drawDayCar(vx1, -1, 1);
+    drawDayCar(vx2,  1, 2);
+    for b = 0, 1 {
+        let bx = ox + W * lerp(vx4, vx5, b);
+        let dir = lerp(1, -1, b);
+        let byB = deckY - 1.2 * s;
+        drawEllipse(rgba(34, 38, 46, 235), 1.0 * s, bx - 4.2 * s, byB - 2.6 * s, 2.6 * s, 2.6 * s);
+        drawEllipse(rgba(34, 38, 46, 235), 1.0 * s, bx + 1.6 * s, byB - 2.6 * s, 2.6 * s, 2.6 * s);
+        let fC = rgb(52, 168, 224); let bC = rgb(236, 92, 74);
+        if (b == 1) { fC = rgb(232, 96, 74); bC = rgb(58, 178, 214); }
+        drawLine(fC, 1.1 * s, bx - 2.9 * s, byB - 1.3 * s, bx + 0.2 * s, byB - 3.6 * s);
+        drawLine(fC, 1.1 * s, bx + 2.9 * s, byB - 1.3 * s, bx + 1.2 * s, byB - 4.2 * s);
+        fillEllipse(rgb(240, 186, 146), bx - 1.2 * s + dir * 0.5 * s, byB - 7.8 * s, 2.4 * s, 2.4 * s);
+        drawLineCap(bC, 1.6 * s, bx - dir * 0.5 * s, byB - 3.5 * s, bx + dir * 0.5 * s, byB - 5.6 * s);
+    }
+} else {
+    drawNightCar(vx0,  1);
+    drawNightCar(vx1, -1);
+    drawNightCar(vx2,  1);
+    drawNightCar(vx3, -1);
+    for b = 0, 1 {
+        let bx = ox + W * lerp(vx4, vx5, b);
+        let dir = lerp(1, -1, b);
+        let byB = deckY - 1.8 * s;
+        fillEllipse(rgba(220, 246, 255, 235), bx + dir * 2.5 * s - 0.9 * s, byB - 0.9 * s, 1.8 * s, 1.8 * s);
+        fillEllipse(rgba(255, 76, 68, 225), bx - dir * 2.5 * s - 0.8 * s, byB - 0.8 * s, 1.6 * s, 1.6 * s);
+    }
+    if (bu >= 0) {
+        for f = 0, 1 {
+            let lu = clamp((bu - f * 0.22) / 0.78, 0, 1);
+            if (lu > 0 && lu < 1) {
+                let fx = ox + W * lerp(0.35, 0.65, f);
+                let fy = by - lerp(76, 72, f) * s;
+                let rad = lu * 15 * s;
+                let fa = (1 - lu) * 245;
+                let fwc = rgba(255, 198, 72, fa);
+                if (f == 1) { fwc = rgba(118, 226, 255, fa); }
+                for r = 0, 7 {
+                    let ang = r * (pi() / 4) + f * 0.4;
+                    drawLineCap(fwc, 1.3 * s, fx + cos(ang) * rad * 0.35, fy + sin(ang) * rad * 0.35, fx + cos(ang) * rad, fy + sin(ang) * rad);
+                }
+            }
+        }
+    }
+}
+
+// Wave 1 Water Reflections
+for t = 0, 1 {
+    let xf = lerp(0.17, 0.83, t);
+    if (night) {
+        addReflection(xf, 20 * s, 11 * s, 32, 7, rgba(255, 214, 114, 175 * max(0.35, nightMix)), rgba(56, 70, 108, 60 * max(0.35, nightMix)));
+    } else {
+        addReflection(xf, 20 * s, 11 * s, 32, 7, rgba(216, 186, 146, 135 * dayMix), rgba(74, 128, 186, 55 * dayMix));
+    }
+}
+if (night) { addReflection(0.50, 34 * s, 22 * s, 18, 5, rgba(255, 224, 128, 145), rgba(42, 72, 128, 40)); }
+else { addReflection(0.50, 34 * s, 22 * s, 18, 5, rgba(62, 142, 212, 110), rgba(42, 72, 128, 40)); }

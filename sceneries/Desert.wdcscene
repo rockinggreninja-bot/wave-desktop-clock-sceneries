@@ -1,0 +1,409 @@
+// @name Desert Dunes & Camel Caravan
+// @author rockinggreninja-bot
+// @slot shore3
+
+let night = isNight;
+let mist = isSnow;
+let shoreBase = wy;
+let dy = shoreBase - 26 * s;
+
+// 1. Far Misty Background Dune Range
+pathBegin();
+pathMove(ox - 4, dy - 36 * s);
+pathBezier(ox + W * 0.22, dy - 54 * s, ox + W * 0.52, dy - 30 * s, ox + W + 4, dy - 42 * s);
+pathLine(ox + W + 4, dy + 12 * s);
+pathLine(ox - 4, dy + 12 * s);
+pathClose();
+if (mist) { pathFillGrad(rgba(194, 174, 146, 225), rgba(164, 142, 114, 225), ox, dy - 56 * s, ox, dy + 2 * s); }
+else if (night) { pathFillGrad(rgba(58, 56, 92, 225), rgba(36, 34, 62, 225), ox, dy - 56 * s, ox, dy + 2 * s); }
+else { pathFillGrad(rgba(198, 124, 64, 235), rgba(162, 92, 46, 235), ox, dy - 56 * s, ox, dy + 2 * s); }
+
+// Smooth Rolling Crescent Sand Dunes (zero pyramid peaks)
+let dLitT = rgb(232, 162, 82); let dLitB = rgb(206, 134, 62);
+let dShdT = rgb(188, 108, 50); let dShdB = rgb(152, 80, 36);
+if (night) { dLitT = rgb(96, 94, 138); dLitB = rgb(68, 66, 102); dShdT = rgb(54, 52, 86); dShdB = rgb(34, 32, 58); }
+if (mist) { dLitT = rgb(214, 186, 142); dLitB = rgb(192, 162, 118); dShdT = rgb(176, 144, 106); dShdB = rgb(148, 118, 84); }
+
+fn drawDune(pkXF, wL, wR, h) {
+    let px = ox + W * pkXF; let py = dy - 3.5 * s; let topY = py - h * s;
+    pathBegin();
+    pathMove(px - wL * s, py);
+    pathBezier(px - wL * 0.55 * s, py - h * 0.60 * s, px - wL * 0.25 * s, topY, px, topY);
+    pathBezier(px + wR * 0.25 * s, topY, px + wR * 0.55 * s, py - h * 0.55 * s, px + wR * s, py);
+    pathLine(px - wL * s, py);
+    pathClose();
+    pathFillGrad(dLitT, dLitB, px, topY, px, py);
+
+    pathBegin();
+    pathMove(px, topY);
+    pathBezier(px + wR * 0.25 * s, topY, px + wR * 0.55 * s, py - h * 0.55 * s, px + wR * s, py);
+    pathLine(px + 2 * s, py);
+    pathBezier(px + 6 * s, py - h * 0.35 * s, px - 4 * s, topY + h * 0.40 * s, px, topY);
+    pathClose();
+    pathFillGrad(dShdT, dShdB, px, topY, px, py);
+
+    if (night) {
+        drawBezier(rgba(152, 158, 208, 150), 1.05 * s, px - wL * s, py, px - wL * 0.55 * s, py - h * 0.60 * s, px - wL * 0.25 * s, topY, px, topY);
+    }
+}
+drawDune(0.03, 56, 42, 36);
+drawDune(0.24, 36, 36, 26);
+drawDune(0.42, 38, 38, 30);
+drawDune(0.58, 34, 36, 25);
+drawDune(0.76, 62, 62, 48);
+
+// Soaring Desert Falcon (Day) vs Shooting Star (Night)
+if (!night && !isStorm) {
+    let fa = cloudTime * 0.45;
+    let flx = ox + W * 0.38 + cos(fa) * 22 * s;
+    let fly = dy - 54 * s + sin(fa) * 6 * s;
+    let flap = sin(time * 4.5) * 1.4 * s;
+    drawBezier(rgba(72, 48, 36, 215), 1.15 * s, flx - 4.2 * s, fly - 0.8 * s - flap, flx - 2 * s, fly - 2.2 * s, flx, fly, flx, fly);
+    drawBezier(rgba(72, 48, 36, 215), 1.15 * s, flx, fly, flx, fly, flx + 2 * s, fly - 2.2 * s, flx + 4.2 * s, fly - 0.8 * s - flap);
+} else if (night && !stormDark) {
+    let sc = mod(time * 0.12, 1.0);
+    if (sc < 0.14) {
+        let su = sc / 0.14;
+        let sx = ox + W * (0.25 + su * 0.35); let sy = dy - (76 - su * 18) * s;
+        drawLine(rgba(232, 242, 255, sin(su * pi()) * 235), 1.4 * s, sx, sy, sx - 10 * s, sy - 4.5 * s);
+    }
+}
+
+// 2. Elevated Golden Causeway + Mudbrick Kasbah Fortress
+pathBegin();
+pathMove(ox - 4, dy - 3 * s);
+pathBezier(ox + W * 0.34, dy - 7 * s, ox + W * 0.68, dy - 11 * s, ox + W + 4, dy - 7 * s);
+pathLine(ox + W + 4, dy + 24 * s);
+pathLine(ox - 4, dy + 24 * s);
+pathClose();
+if (mist) { pathFillGrad(rgb(222, 196, 148), rgb(194, 164, 118), ox, dy - 12 * s, ox, dy + 12 * s); }
+else if (night) { pathFillGrad(rgb(104, 98, 142), rgb(68, 64, 98), ox, dy - 12 * s, ox, dy + 12 * s); }
+else { pathFillGrad(rgb(238, 192, 108), rgb(224, 168, 88), ox, dy - 12 * s, ox, dy + 12 * s); }
+let cRim = rgba(252, 218, 146, 210); if (night) { cRim = rgba(138, 136, 182, 145); }
+drawBezier(cRim, 1.1 * s, ox - 4, dy - 3 * s, ox + W * 0.34, dy - 7 * s, ox + W * 0.68, dy - 11 * s, ox + W + 4, dy - 7 * s);
+
+// Kasbah palm behind right fortress
+let kx = ox + W * 0.73; let ky = dy - 7.5 * s;
+fn drawPalm(px, py, pLean, pH, wBend, tW) {
+    let topX = px + pLean * s + wBend; let topY = py - pH * s;
+    let trC = rgb(118, 76, 44); let trCT = rgb(138, 92, 54);
+    let frD = rgb(44, 122, 52); let frL = rgb(74, 166, 72);
+    if (night) { trC = rgb(74, 58, 52); trCT = rgb(86, 68, 58); frD = rgb(28, 78, 48); frL = rgb(42, 108, 68); }
+    let midX = (px + topX) * 0.5 + pLean * 0.15 * s; let midY = (py + topY) * 0.5;
+    drawBezier(trC, tW * s, px, py, px, (py + midY) * 0.5, midX, midY, midX, midY);
+    drawBezier(trCT, tW * 0.62 * s, midX, midY, midX, (midY + topY) * 0.5, topX, topY, topX, topY);
+    for f = -2, 2 {
+        let ex = topX + f * 12.5 * s + wBend * 0.7; let ey = topY + 5.2 * s;
+        pathBegin();
+        pathMove(topX, topY);
+        pathBezier(topX + f * 5 * s + wBend * 0.3, topY - 6.2 * s, topX + f * 9.8 * s + wBend * 0.5, topY - 2 * s, ex, ey);
+        pathBezier(topX + f * 8 * s + wBend * 0.5, topY + 0.8 * s, topX + f * 4 * s + wBend * 0.3, topY - 1.5 * s, topX, topY);
+        pathClose();
+        if (f % 2 == 0) { pathFill(frL); } else { pathFill(frD); }
+    }
+    fillEllipse(rgb(168, 92, 34), topX - 2.2 * s, topY + 0.8 * s, 2 * s, 2.4 * s);
+    fillEllipse(rgb(168, 92, 34), topX + 0.5 * s, topY + 0.8 * s, 2 * s, 2.4 * s);
+}
+drawPalm(ox + W * 0.945, ky - 4 * s, 2.5, 27, lerp(0, 5 * s, isStorm), 2.1);
+
+let adL = rgb(236, 192, 118); let adS = rgb(206, 152, 82);
+if (night) { adL = rgb(96, 86, 122); adS = rgb(68, 60, 92); }
+if (mist) { adL = rgb(214, 186, 142); adS = rgb(182, 152, 112); }
+let winC = rgba(82, 52, 34, 240); if (night) { winC = rgb(255, 214, 98); }
+let twX = ox + W * 0.885;
+fillRect(adL, twX, ky - 37 * s, 10.5 * s, 37 * s);
+for m = 0, 2 { fillRect(adL, twX + m * 3.8 * s, ky - 39.8 * s, 2.6 * s, 2.8 * s); }
+fillRect(winC, twX + 3.8 * s, ky - 31.5 * s, 2.8 * s, 4 * s);
+fillRect(winC, twX + 3.8 * s, ky - 21.5 * s, 2.8 * s, 3.6 * s);
+drawLine(rgba(138, 92, 54, 235), 1.0 * s, twX + 5.2 * s, ky - 39.8 * s, twX + 5.2 * s, ky - 46.5 * s);
+fillTri(rgb(198, 48, 44), twX + 5.2 * s, ky - 46.5 * s, twX + 11.5 * s, ky - 45 * s + sin(time * 2.8) * 1.1 * s, twX + 5.2 * s, ky - 43.5 * s);
+fillRect(adS, kx, ky - 13 * s, 14 * s, 13 * s);
+fillRect(rgba(76, 48, 32, 245), kx + 5 * s, ky - 7 * s, 3.8 * s, 7 * s);
+fillRect(adL, kx + 13 * s, ky - 18.5 * s, 17.5 * s, 18.5 * s);
+fillRect(winC, kx + 16.5 * s, ky - 14 * s, 2.6 * s, 3.4 * s);
+fillRect(winC, kx + 22 * s, ky - 14 * s, 2.6 * s, 3.4 * s);
+fillRect(adL, kx + 28.5 * s, ky - 23 * s, 20 * s, 23 * s);
+fillRect(rgba(76, 48, 32, 245), kx + 35.5 * s, ky - 10 * s, 4.8 * s, 10 * s);
+fillRect(winC, kx + 36.5 * s, ky - 18.5 * s, 2.8 * s, 3.4 * s);
+
+// 3. Daytime Caravan (in front of Kasbah!) vs Nighttime Camp (Campfire + Nomad + Resting Camels!)
+fn causewayY(rx) {
+    let u = clamp((rx - ox) / max(1, W), 0, 1);
+    return dy - 4.5 * s - sin(u * pi()) * 3.5 * s;
+}
+let cMain = rgb(166, 112, 58); let cDark = rgb(128, 82, 42); let sadC = rgb(206, 48, 42);
+let robeC = rgb(244, 238, 226);
+if (night) { cMain = rgb(128, 98, 80); cDark = rgb(92, 68, 58); sadC = rgb(212, 68, 58); }
+if (isStorm) { robeC = rgb(128, 102, 82); }
+if (mist) { robeC = rgb(76, 98, 146); }
+let turbC = rgb(208, 54, 44);
+
+if (!night) {
+    let carRate = lerp(0.017, 0.008, isStorm);
+    let span = W + 96 * s;
+    let leadX = (ox - 18 * s) + mod(cloudTime * carRate, 1.0) * span;
+    let gx = leadX + 12 * s; let gy = causewayY(gx);
+    let wFreq = lerp(4.2, 6.0, isHover > 0.5 || shoreClickU >= 0);
+    let gs = sin(time * wFreq) * 1.6 * s;
+    let gb = abs(sin(time * wFreq)) * 0.7 * s;
+    drawLine(rgba(58, 44, 38, 245), 1.1 * s, gx - 0.8 * s, gy - 2.5 * s, gx - 1 * s - gs, gy);
+    drawLine(rgba(58, 44, 38, 245), 1.1 * s, gx + 0.8 * s, gy - 2.5 * s, gx + 1 * s + gs, gy);
+    fillRect(robeC, gx - 2 * s, gy - 9 * s - gb, 4 * s, 6.8 * s);
+    fillEllipse(turbC, gx - 1.8 * s, gy - 12.6 * s - gb, 3.6 * s, 3.6 * s);
+    drawLine(rgba(146, 102, 62, 220), 0.9 * s, gx + 2.2 * s + gs * 0.5, gy - 9.5 * s, gx + 2.6 * s - gs * 0.3, gy);
+    drawLine(rgba(168, 128, 78, 175), 0.75 * s, gx - 1.5 * s, gy - 5.5 * s - gb, leadX + 4.5 * s, causewayY(leadX) - 7.5 * s);
+    for c = 0, 2 {
+        let mx = leadX - c * 15.5 * s; let my = causewayY(mx);
+        let stp = sin(time * (wFreq + 0.4) + c * 1.4) * 1.5 * s;
+        let hb = sin(time * wFreq + c * 1.4) * 0.9 * s;
+        drawLine(cDark, 1.1 * s, mx - 2.4 * s, my - 4 * s, mx - 2.2 * s - stp, my);
+        drawLine(cDark, 1.1 * s, mx + 2.2 * s, my - 4 * s, mx + 2 * s + stp, my);
+        drawLine(cMain, 1.2 * s, mx - 3.4 * s, my - 4 * s, mx - 3.8 * s + stp, my);
+        drawLine(cMain, 1.2 * s, mx + 3 * s, my - 4 * s, mx + 3.4 * s - stp, my);
+        drawLine(cDark, 1.1 * s, mx - 5 * s, my - 6.2 * s, mx - 6.5 * s, my - 4 * s + stp * 0.5);
+        fillEllipse(cMain, mx - 5.4 * s, my - 8.6 * s, 10.8 * s, 5.4 * s);
+        fillEllipse(cMain, mx - 2.2 * s, my - 10.8 * s, 4.4 * s, 3.6 * s);
+        fillRect(sadC, mx - 2.4 * s, my - 9.8 * s, 4.8 * s, 2.6 * s);
+        drawBezier(cMain, 2.0 * s, mx + 3.8 * s, my - 6.4 * s, mx + 6 * s, my - 6 * s, mx + 6.4 * s, my - 9.4 * s + hb, mx + 5.6 * s, my - 11 * s + hb);
+        fillEllipse(cMain, mx + 4.8 * s, my - 12 * s + hb, 3.3 * s, 2.1 * s);
+    }
+} else {
+    // Night Campfire (only night reflection on Wave 1!)
+    let fx = ox + W * 0.67; let fy = causewayY(fx);
+    let cFlare = 0;
+    if (shoreClickU >= 0) { cFlare = sin(shoreClickU * pi()) * 6.5 * s; }
+    let flk = sin(time * 11) * 1.4 * s + cFlare;
+    fillGradEllipse(rgba(255, 148, 42, lerp(105, 145, isHover > 0.5)), rgba(255, 96, 24, 0), fx - 14 * s, fy - 14 * s, 28 * s, 22 * s);
+    drawLineCap(rgba(78, 46, 28, 245), 1.8 * s, fx - 4.8 * s, fy + 0.5 * s, fx + 4.2 * s, fy - 1.8 * s);
+    drawLineCap(rgba(78, 46, 28, 245), 1.8 * s, fx + 4.8 * s, fy + 0.5 * s, fx - 4.2 * s, fy - 1.8 * s);
+    fillEllipse(rgba(255, 86, 28, 245), fx - 3.6 * s, fy - 1.5 * s, 7.2 * s, 2.5 * s);
+    fillQuad(rgba(255, 118, 34, 245), fx - 3.6 * s, fy - 0.8 * s, fx - 1.2 * s, fy - 6 * s - flk, fx + 0.4 * s, fy - 9.5 * s - flk, fx + 3.6 * s, fy - 0.8 * s);
+    fillTri(rgba(255, 224, 96, 252), fx - 1.8 * s, fy - 0.8 * s, fx, fy - 6.8 * s - flk * 0.7, fx + 1.8 * s, fy - 0.8 * s);
+    let spCnt = 3; if (shoreClickU >= 0) { spCnt = 7; }
+    for sp = 0, spCnt - 1 {
+        let su = mod(time * 0.75 + sp / spCnt, 1.0);
+        fillEllipse(rgba(255, 212, 86, (1 - su) * 235), fx + sin(su * 8 + sp * 2.1) * 3.5 * s - 0.9 * s, fy - 7 * s - su * (14 + cFlare) * s - 0.9 * s, 1.8 * s, 1.8 * s);
+    }
+    // Sitting Nomad warming hands
+    let nx = fx + 7.5 * s; let lean = sin(time * 1.8) * 0.8 * s;
+    fillEllipse(robeC, nx - 2.6 * s, fy - 3 * s, 5.2 * s, 3.2 * s);
+    fillRect(robeC, nx - 1.8 * s + lean * 0.4, fy - 7.2 * s, 3.6 * s, 5.2 * s);
+    fillEllipse(turbC, nx - 1.7 * s + lean * 0.6, fy - 10.6 * s, 3.4 * s, 3.4 * s);
+    drawLineCap(robeC, 1.2 * s, nx - 1.5 * s, fy - 5.5 * s, nx - 4.2 * s + lean, fy - 4.2 * s);
+    // 3 Resting Camels
+    for c = 0, 2 {
+        let rXF = 0.48; if (c == 1) { rXF = 0.56; } if (c == 2) { rXF = 0.61; }
+        let mx = ox + W * rXF; let my = causewayY(mx);
+        let br = sin(time * 1.4 + c * 1.7) * 0.45 * s;
+        let nod = sin(time * 0.9 + c * 2.1) * 0.8 * s;
+        fillEllipse(cMain, mx - 5.2 * s, my - 4.6 * s - br, 10.4 * s, 4.8 * s);
+        fillEllipse(cMain, mx - 2 * s, my - 6.6 * s - br, 4 * s, 3 * s);
+        fillRect(sadC, mx - 2.2 * s, my - 5.8 * s - br, 4.4 * s, 2.2 * s);
+        drawBezier(cMain, 1.9 * s, mx + 3.6 * s, my - 3.2 * s, mx + 5.6 * s, my - 3.2 * s, mx + 6 * s, my - 6 * s + nod, mx + 5.4 * s, my - 7.4 * s + nod);
+        fillEllipse(cMain, mx + 4.8 * s, my - 8.4 * s + nod, 3.1 * s, 2 * s);
+    }
+}
+
+// 4. Wide Foreground Sand Bank, Bedouin Tent, Boulders, Oasis Lagoon & Date Palms
+let fgT = rgb(246, 204, 122); let fgB = rgb(222, 166, 86);
+if (night) { fgT = rgb(114, 108, 156); fgB = rgb(62, 58, 94); }
+if (mist) { fgT = rgb(224, 202, 162); fgB = rgb(192, 166, 126); }
+pathBegin();
+pathMove(ox - 4, dy - 3.5 * s);
+pathBezier(ox + W * 0.25, dy - 7.5 * s, ox + W * 0.54, dy - 1.5 * s, ox + W + 4, dy + 5.5 * s);
+pathLine(ox + W + 4, shoreBase + 28 * s);
+pathLine(ox - 4, shoreBase + 28 * s);
+pathClose();
+pathFillGrad(fgT, fgB, ox, dy - 4 * s, ox, shoreBase + 22 * s);
+
+pathBegin();
+pathMove(ox + W * 0.44, shoreBase - 2 * s);
+pathBezier(ox + W * 0.70, dy + 1.5 * s, ox + W * 0.88, dy - 2.5 * s, ox + W + 4, dy + 2 * s);
+pathLine(ox + W + 4, shoreBase + 28 * s);
+pathLine(ox + W * 0.44, shoreBase + 28 * s);
+pathClose();
+pathFillGrad(fgT, fgB, ox, dy - 4 * s, ox, shoreBase + 22 * s);
+let fgRim = rgba(255, 228, 156, 165); if (night) { fgRim = rgba(148, 146, 194, 72); }
+drawBezier(fgRim, 1.0 * s, ox + W * 0.44, shoreBase - 2 * s, ox + W * 0.70, dy + 1.5 * s, ox + W * 0.88, dy - 2.5 * s, ox + W + 4, dy + 2 * s);
+
+let ripSand = rgba(194, 138, 66, 75); if (night) { ripSand = rgba(158, 152, 206, 55); }
+for rp = 0, 2 {
+    let rx = ox + W * (0.14 + rp * 0.28); let ry = shoreBase - (14.5 + rp * 1.2) * s;
+    drawBezier(ripSand, 0.85 * s, rx, ry, rx + 12 * s, ry - 2 * s, rx + 24 * s, ry + 1.5 * s, rx + 36 * s, ry - 0.5 * s);
+}
+
+// Striped Bedouin Tent
+let btx = ox + W * 0.79; let bty = shoreBase - 16.5 * s;
+let tD = rgb(168, 56, 46); let tL = rgb(236, 214, 178);
+if (night) { tD = rgb(72, 42, 52); tL = rgb(158, 138, 126); }
+fillTri(tD, btx - 13 * s, bty, btx, bty - 12 * s, btx + 13 * s, bty);
+fillTri(tL, btx - 5.5 * s, bty, btx, bty - 12 * s, btx + 5.5 * s, bty);
+let doorC = rgba(58, 36, 28, 235); if (night) { doorC = rgb(255, 198, 86); }
+fillTri(doorC, btx - 3.6 * s, bty, btx, bty - 6.8 * s, btx + 3.6 * s, bty);
+if (night) {
+    fillEllipse(rgba(255, 206, 92, 115), btx - 2.6 * s, bty - 7.8 * s, 5.2 * s, 5.2 * s);
+    fillEllipse(rgb(255, 238, 156), btx - 0.9 * s, bty - 6.1 * s, 1.8 * s, 1.8 * s);
+}
+
+// Boulders & Agave
+fn drawBoulder(xf, yf) {
+    let bx = ox + W * xf; let byB = dy + yf * s;
+    let rL = rgb(134, 92, 56); let rS = rgb(96, 62, 36); let ag = rgb(74, 138, 62);
+    if (night) { rL = rgb(68, 58, 78); rS = rgb(44, 38, 56); ag = rgb(34, 84, 54); }
+    fillTri(ag, bx + 2 * s, byB, bx + 1 * s, byB - 7.5 * s, bx + 4.5 * s, byB);
+    fillTri(ag, bx + 3.5 * s, byB, bx + 6.5 * s, byB - 8.5 * s, bx + 6.5 * s, byB);
+    fillTri(ag, bx + 5 * s, byB, bx + 10 * s, byB - 5.5 * s, bx + 7.5 * s, byB);
+    fillEllipse(rL, bx - 5.5 * s, byB - 4.2 * s, 9 * s, 5.2 * s);
+    fillEllipse(rS, bx - 0.5 * s, byB - 3 * s, 5.5 * s, 4 * s);
+    if (isRain) { fillEllipse(rgb(255, 198, 72), bx + 5.5 * s, byB - 5.2 * s, 2 * s, 2 * s); }
+}
+drawBoulder(0.06, 7.5);
+drawBoulder(0.32, 4.5);
+drawBoulder(0.86, 6.5);
+
+// Kidney-shaped Oasis Lagoon
+let oax = ox + W * 0.21; let oay = shoreBase - 17 * s;
+fn buildLagoon(sx, sy) {
+    pathBegin();
+    pathMove(oax - 24 * sx, oay + 0.5 * sy);
+    pathBezier(oax - 22 * sx, oay - 6.2 * sy, oax - 6 * sx, oay - 5.2 * sy, oax + 2 * sx, oay - 3.6 * sy);
+    pathBezier(oax + 12 * sx, oay - 2.2 * sy, oax + 24 * sx, oay - 4.8 * sy, oax + 23.5 * sx, oay + 0.8 * sy);
+    pathBezier(oax + 21 * sx, oay + 5.8 * sy, oax + 4 * sx, oay + 4.2 * sy, oax - 4 * sx, oay + 3.8 * sy);
+    pathBezier(oax - 15 * sx, oay + 5.6 * sy, oax - 25 * sx, oay + 4 * sy, oax - 24 * sx, oay + 0.5 * sy);
+    pathClose();
+}
+buildLagoon(s * 1.04, s * 1.06);
+if (night) { pathFill(rgba(34, 86, 124, 235)); } else { pathFill(rgba(76, 186, 224, 245)); }
+buildLagoon(s, s);
+if (night) { pathFillGrad(rgb(48, 138, 188), rgb(28, 86, 128), oax, oay - 5 * s, oax, oay + 5.5 * s); }
+else { pathFillGrad(rgb(82, 206, 246), rgb(42, 158, 212), oax, oay - 5 * s, oax, oay + 5.5 * s); }
+buildLagoon(s * 0.78, s * 0.72);
+if (night) { pathFill(rgba(22, 68, 108, 235)); } else { pathFill(rgba(28, 128, 184, 235)); }
+
+fillEllipse(rgba(168, 238, 255, lerp(185, 135, night)), oax - 13 * s, oay - 1.6 * s, 9.5 * s, 1.5 * s);
+fillEllipse(rgba(168, 238, 255, lerp(185, 135, night)), oax + 3 * s, oay + 0.6 * s, 7.5 * s, 1.4 * s);
+let reedC = rgb(64, 136, 58); if (night) { reedC = rgb(34, 86, 54); }
+for rd = 0, 2 {
+    let rx = oax - 22 * s + rd * 2.2 * s;
+    drawLine(reedC, 0.9 * s, rx, oay + 1.5 * s, rx - 0.8 * s, oay - 3 * s);
+}
+
+// Oasis hover sparkles & click splash ripples
+if (propHoverMix > 0.01) {
+    for sp = 0, 3 {
+        let su = mod(time * 1.4 + sp * 0.25, 1.0);
+        fillEllipse(rgba(255, 250, 200, sin(su * pi()) * 245 * propHoverMix),
+                    oax + (-14 + sp * 9) * s - 1.6 * s, oay + sin(sp * 2.1) * 2 * s - 1.6 * s, 3.2 * s, 3.2 * s);
+    }
+}
+let oAct = propHoverMix > 0.05 || shoreClickU >= 0;
+let ripU = mod(time * 0.45, 1.0); let cEnv = 1;
+if (shoreClickU >= 0) { ripU = shoreClickU; cEnv = sin(shoreClickU * pi()); }
+drawEllipse(rgba(224, 250, 255, (1 - ripU) * cEnv * lerp(115, 245, oAct)), lerp(0.9, 1.5, oAct) * s,
+            oax - ripU * 16 * s, oay - ripU * 3.4 * s, 6 * s + ripU * 32 * s, 2 * s + ripU * 6.8 * s);
+if (shoreClickU >= 0) {
+    let r2 = mod(shoreClickU + 0.35, 1.0);
+    drawEllipse(rgba(255, 255, 255, (1 - r2) * cEnv * 215), 1.3 * s,
+                oax - r2 * 18 * s, oay - r2 * 3.8 * s, 6 * s + r2 * 36 * s, 2 * s + r2 * 7.6 * s);
+    for dr = 0, 4 {
+        let dx = oax + (-8 + dr * 4) * s + (dr - 2) * shoreClickU * 4 * s;
+        let dyD = oay - cEnv * (9 + (dr % 2) * 4) * s;
+        fillEllipse(rgba(218, 248, 255, cEnv * 240), dx - 1.3 * s, dyD - 1.3 * s, 2.6 * s, 2.6 * s);
+    }
+}
+
+// 2 Tall Lush Date Palms flanking Oasis
+let wBend = sin(time * 1.8) * lerp(2.0, 4.2, propHoverMix) * s;
+if (isStorm) { wBend = 7 * s; }
+drawPalm(oax - 16 * s, oay - 1 * s, -5.5, 41, wBend, 2.5);
+drawPalm(oax + 13.5 * s, oay - 1 * s, 2.5, 28, wBend, 2.5);
+
+// Gazelle (Day = drinking at Oasis; Night = outside near boulder looking right toward Nomad/Campfire)
+if (!isStorm) {
+    let hop = 0;
+    if (shoreClickU >= 0) { hop = sin(shoreClickU * pi()) * abs(sin(shoreClickU * pi() * 2)) * 9 * s; }
+    let gCol = rgb(212, 158, 98); let gLeg = rgb(178, 128, 76);
+    if (night) { gCol = rgb(178, 136, 102); gLeg = rgb(154, 114, 86); }
+    if (!night) {
+        let gzX = oax + 10.5 * s; let gzY = oay - 2.5 * s - hop;
+        drawLine(gLeg, 0.95 * s, gzX - 1.8 * s, gzY, gzX - 2 * s, gzY + 3 * s);
+        drawLine(gLeg, 0.95 * s, gzX + 1.8 * s, gzY, gzX + 2 * s, gzY + 3 * s);
+        fillEllipse(gCol, gzX - 3 * s, gzY - 2.2 * s, 6 * s, 3 * s);
+        drawLine(gLeg, 0.95 * s, gzX - 2.4 * s, gzY - 1.5 * s, gzX - 4.5 * s, gzY + 1.2 * s);
+    } else {
+        let gzX = ox + W * 0.36; let gzY = shoreBase - 18.5 * s - hop;
+        let ef = sin(time * 2.5) * 0.6 * s;
+        drawLine(gLeg, 0.95 * s, gzX - 1.8 * s, gzY, gzX - 2 * s, gzY + 3.5 * s);
+        drawLine(gLeg, 0.95 * s, gzX + 1.8 * s, gzY, gzX + 2 * s, gzY + 3.5 * s);
+        fillEllipse(gCol, gzX - 3.2 * s, gzY - 2.4 * s, 6.4 * s, 3.2 * s);
+        drawLine(gLeg, 0.95 * s, gzX + 2.2 * s, gzY - 1.8 * s, gzX + 3.8 * s, gzY - 5 * s);
+        fillEllipse(gCol, gzX + 3 * s, gzY - 6 * s, 2.6 * s, 1.8 * s);
+        drawLine(gLeg, 0.95 * s, gzX + 3.2 * s, gzY - 5.8 * s, gzX + 2.6 * s, gzY - 7.8 * s + ef);
+    }
+}
+
+// Night Fireflies
+if (night && !stormDark) {
+    for ff = 0, 3 {
+        let fx = oax + sin(time * 1.4 + ff * 1.8) * 16 * s;
+        let fy = oay - 14 * s + cos(time * 1.9 + ff * 1.3) * 7 * s;
+        fillEllipse(rgba(255, 224, 96, 135 + 115 * sin(time * 4.2 + ff)), fx - 1.2 * s, fy - 1.2 * s, 2.4 * s, 2.4 * s);
+    }
+}
+
+// 5. Tumbleweed, Sandstorm, Mist, Hover Birds & Daytime-Only Dust Devil
+if (!night || isStorm) {
+    let twSpd = lerp(28, 65, isStorm);
+    let twX = ox + mod(time * twSpd, W + 24 * s) - 12 * s;
+    let twY = shoreBase - 16.5 * s - abs(sin(time * lerp(3.2, 5.5, isStorm))) * 4.2 * s;
+    drawEllipse(rgba(138, 96, 52, 215), 1.0 * s, twX - 3.2 * s, twY - 3.2 * s, 6.4 * s, 6.4 * s);
+    let rot = time * 4;
+    drawLine(rgba(138, 96, 52, 215), 1.0 * s, twX + cos(rot) * 3.2 * s, twY + sin(rot) * 3.2 * s, twX - cos(rot) * 3.2 * s, twY - sin(rot) * 3.2 * s);
+}
+if (isStorm) {
+    for si = 0, 5 {
+        let sx = ox + mod(time * 95 + si * 48, W);
+        let sy = dy - (8 + (si % 4) * 11) * s;
+        drawLine(rgba(228, 188, 124, 145), 1.4 * s, sx, sy, sx + 24 * s, sy + 2 * s);
+    }
+}
+if (mist) {
+    let mx = ox + sin(time * 0.4) * 12 * s;
+    fillEllipse(rgba(214, 228, 245, 75), mx + W * 0.10, dy - 12 * s, W * 0.45, 12 * s);
+    fillEllipse(rgba(214, 228, 245, 75), mx + W * 0.45, dy - 16 * s, W * 0.45, 14 * s);
+}
+if (propHoverMix > 0.02 && !isStorm) {
+    let bA = 230 * propHoverMix;
+    let bC = rgba(68, 52, 42, bA); if (night) { bC = rgba(212, 222, 245, bA); }
+    for bd = 0, 1 {
+        let bx = oax - 18 * s + sin(time * 2.8 + bd * 2.2) * 12 * s;
+        let bby = oay - 40 * s - bd * 5 * s + cos(time * 3.6 + bd) * 3 * s;
+        let fl = sin(time * 16 + bd) * 2.2 * s;
+        drawLine(bC, 1.3 * s, bx - 3.5 * s, bby - fl, bx, bby + 1 * s);
+        drawLine(bC, 1.3 * s, bx, bby + 1 * s, bx + 3.5 * s, bby - fl);
+    }
+}
+if (!night && shoreClickU >= 0) {
+    let ddx = ox + W * (clamp(clickX, 0.15, 0.85) + shoreClickU * 0.12);
+    let env = sin(shoreClickU * pi());
+    for p = 0, 6 {
+        let t = p / 6;
+        let pw = (6 + t * 14) * s; let ph = (3.5 + t * 4.5) * s;
+        let px = ddx + sin(shoreClickU * 20 + p * 1.3) * (1.8 + t * 2.8) * s;
+        let py = dy - (2 + t * 30) * s;
+        fillEllipse(rgba(228, 178, 108, env * (1 - t * 0.45) * 95), px - pw * 0.5, py - ph * 0.5, pw, ph);
+        if (p % 2 == 0) { drawArc(rgba(196, 134, 68, env * 165), 1.1 * s, px - pw * 0.55, py - ph * 0.4, pw * 1.1, ph * 0.8, 15, 150); }
+    }
+    for gr = 0, 4 {
+        let gx = ddx + sin(shoreClickU * 28 + gr * 2) * (6 + gr * 2) * s;
+        let gy = dy - (6 + mod(shoreClickU * 1.8 + gr * 0.2, 1.0) * 28) * s;
+        fillEllipse(rgba(168, 102, 46, env * 210), gx - 0.9 * s, gy - 0.9 * s, 1.8 * s, 1.8 * s);
+    }
+}
+
+// Wave 1 Water Reflections (Night: ONLY campfire!)
+if (night || nightMix > 0.25) {
+    addReflection(0.67, 14 * s, 7 * s, 18, 5, rgba(255, 198, 72, 185 * max(0.35, nightMix)), rgba(224, 108, 42, 60 * max(0.35, nightMix)));
+} else {
+    addReflection(0.20, 16 * s, 9 * s, 14, 4, rgba(58, 148, 70, 90 * dayMix), rgba(142, 168, 96, 32 * dayMix));
+}

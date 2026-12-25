@@ -1,0 +1,500 @@
+// @name Coastal Harbor & Fishing Village
+// @author rockinggreninja-bot
+// @slot shore1
+
+let night = isNight;
+let by = wy;
+let outC = rgba(36, 40, 52, 175);
+if (night) { outC = rgba(16, 20, 32, 175); }
+
+fn drawFish(fx, fy, scF, sp, facing) {
+    let bodyC = rgb(84, 138, 208);
+    let bellyC = rgb(212, 228, 248);
+    let finC = rgb(54, 96, 168);
+    let m = sp % 5;
+    if (m == 0) { bodyC = rgb(132, 204, 236); bellyC = rgb(228, 244, 252); finC = rgb(84, 152, 198); }
+    else if (m == 1) { bodyC = rgb(242, 188, 58); bellyC = rgb(252, 238, 186); finC = rgb(214, 128, 38); }
+    else if (m == 2) { bodyC = rgb(232, 108, 92); bellyC = rgb(252, 218, 208); finC = rgb(196, 68, 56); }
+    else if (m == 3) { bodyC = rgb(88, 174, 118); bellyC = rgb(208, 240, 214); finC = rgb(56, 132, 84); }
+    let sc = s * scF;
+    let d = lerp(-1, 1, facing >= 0);
+    fillQuad(finC, fx - d * 2.2 * sc, fy, fx - d * 3.9 * sc, fy - 1.4 * sc, fx - d * 3.2 * sc, fy, fx - d * 3.9 * sc, fy + 1.4 * sc);
+    fillTri(finC, fx - d * 0.5 * sc, fy - 1.1 * sc, fx - d * 0.9 * sc, fy - 2.1 * sc, fx + d * 0.6 * sc, fy - 1.1 * sc);
+    fillEllipse(bodyC, fx - 2.5 * sc, fy - 1.3 * sc, 5.0 * sc, 2.6 * sc);
+    fillEllipse(bellyC, fx - 1.8 * sc, fy + 0.1 * sc, 3.6 * sc, 1.0 * sc);
+    drawEllipse(outC, 1.0 * s, fx - 2.5 * sc, fy - 1.3 * sc, 5.0 * sc, 2.6 * sc);
+    fillEllipse(rgb(18, 22, 30), fx + d * 1.4 * sc - 0.35 * sc, fy - 0.55 * sc, 0.7 * sc, 0.7 * sc);
+}
+
+fn drawCat(cx, cy, isBlack, facing, sitAmt, runAmt, walkAmt, playAmt, playPhase, headDip, carryFish, eatAmt, fishSp, sleeping) {
+    let furM = rgb(236, 142, 60); let furD = rgb(198, 102, 36); let furL = rgb(252, 228, 196);
+    let eyeC = rgb(108, 210, 118); let earInC = rgba(240, 152, 166, 225);
+    if (isBlack) {
+        furM = rgb(28, 31, 40); furD = rgb(16, 18, 24); furL = rgb(46, 50, 64);
+        eyeC = rgb(244, 196, 68); earInC = rgba(168, 104, 118, 205);
+    }
+    if (sleeping) {
+        let br = sin(time * 1.4) * 0.35 * s;
+        fillEllipse(furM, cx - 3.6 * s, cy - 3 * s - br, 7.2 * s, 3 * s + br * 0.4);
+        drawEllipse(outC, 1.0 * s, cx - 3.6 * s, cy - 3 * s - br, 7.2 * s, 3 * s + br * 0.4);
+        drawBezier(furD, 1.1 * s, cx - 3 * s, cy - 1.1 * s, cx - 3.8 * s, cy - 0.2 * s, cx - 1.8 * s, cy + 0.2 * s, cx - 0.2 * s, cy - 0.3 * s);
+        fillEllipse(furM, cx + 0.7 * s, cy - 3.7 * s - br * 0.6, 3.1 * s, 2.7 * s);
+        fillTri(furM, cx + 0.9 * s, cy - 3.1 * s - br * 0.6, cx + 1.3 * s, cy - 4.7 * s - br * 0.6, cx + 2.1 * s, cy - 3.4 * s - br * 0.6);
+        fillTri(furM, cx + 2.4 * s, cy - 3.4 * s - br * 0.6, cx + 3.1 * s, cy - 4.7 * s - br * 0.6, cx + 3.6 * s, cy - 3.1 * s - br * 0.6);
+        drawArc(rgba(198, 204, 218, 220), 0.52 * s, cx + 1.4 * s, cy - 2.7 * s - br * 0.6, 0.85 * s, 0.55 * s, 10, 160);
+        drawArc(rgba(198, 204, 218, 220), 0.52 * s, cx + 2.6 * s, cy - 2.7 * s - br * 0.6, 0.85 * s, 0.55 * s, 10, 160);
+        return 0;
+    }
+    let fSign = lerp(-1, 1, facing >= 0);
+    let fAbs = max(0.35, abs(facing));
+    let standAmt = clamp(1 - sitAmt, 0, 1);
+    let rPh = time * 8.2;
+    let wPh = time * 4.0;
+    let rHop = runAmt * max(0, sin(rPh)) * 0.78 * s;
+    let pHop = playAmt * max(0, sin(playPhase * 3.8)) * 1.65 * s;
+    let pCrouch = playAmt * (0.5 + 0.5 * sin(playPhase * 2.2)) * 0.85 * s;
+    let pawBat = playAmt * max(0, sin(playPhase * 5.2));
+    let bodyBY = cy - 2.1 * s - rHop - pHop - sitAmt * 0.25 * s;
+    let bodyLen = lerp(4.5, 6.8 + 1.3 * runAmt - 0.4 * playAmt, standAmt) * s * fAbs;
+    let bodyHt = lerp(4.6, 3.2 - 0.25 * runAmt + 0.2 * playAmt, standAmt) * s;
+    let spineT = runAmt * sin(rPh) * 0.38 * s + pCrouch * 0.45;
+
+    // Proportional short tail
+    let tailWag = sin(time * (2.6 + playAmt * 5.8 + runAmt * 2.0) + lerp(0, 1.7, isBlack)) * (0.85 + playAmt * 1.1) * s;
+    let tbX = cx - facing * (bodyLen * 0.43);
+    let tbY = cy - lerp(1.4, 3.0, standAmt) * s - rHop - pHop - spineT * 0.3;
+    drawBezier(furM, 1.15 * s, tbX, tbY,
+               tbX - facing * (1.2 + runAmt * 0.8) * s, tbY - (0.7 - runAmt * 0.5 + playAmt * 1.1) * s,
+               tbX - facing * (2.0 + runAmt * 1.2 - playAmt * 0.4) * s + tailWag * 0.55, tbY - (2.1 - runAmt * 1.4 + playAmt * 1.4) * s,
+               tbX - facing * (2.3 + runAmt * 1.4 - playAmt * 0.7) * s + tailWag, tbY - (2.7 - runAmt * 1.8 + playAmt * 1.2) * s);
+
+    fn ldx(phOff, isF) {
+        let sx = 0;
+        if (runAmt > 0.01) { sx = sx + runAmt * sin(rPh + lerp(pi(), 0, isF) + phOff) * 1.9 * s * fSign; }
+        if (walkAmt > 0.01) { sx = sx + walkAmt * sin(wPh + lerp(pi() * 0.5, 0, isF) + phOff * 2) * 1.15 * s * fSign; }
+        return sx;
+    }
+    fn ldy(phOff, isF) {
+        let sy = 0;
+        if (runAmt > 0.01) { sy = sy - runAmt * max(0, cos(rPh + lerp(pi(), 0, isF) + phOff)) * 0.85 * s; }
+        if (walkAmt > 0.01) { sy = sy - walkAmt * max(0, cos(wPh + lerp(pi() * 0.5, 0, isF) + phOff * 2)) * 0.45 * s; }
+        return sy;
+    }
+    let rearX = cx - facing * (bodyLen * 0.30);
+    let frontX = cx + facing * (bodyLen * 0.28);
+    let hipY = bodyBY - 0.5 * s - spineT * 0.3;
+    let shY = bodyBY - 0.4 * s + spineT * 0.4 + pCrouch * 0.5;
+    let grY = cy - rHop - pHop * 0.7;
+
+    if (standAmt > 0.05) {
+        drawLineCap(furD, 1.15 * s, rearX, hipY, rearX + ldx(0.45, 0) * standAmt - facing * 0.35 * s, grY + ldy(0.45, 0) * standAmt);
+        let ffx = frontX + ldx(0.45, 1) * standAmt + facing * 0.25 * s;
+        let ffy = grY + ldy(0.45, 1) * standAmt;
+        drawLineCap(furD, 1.15 * s, frontX, shY, ffx, ffy);
+        if (!isBlack) { fillEllipse(furL, ffx - 0.55 * s, ffy - 0.45 * s, 1.1 * s, 0.9 * s); }
+    }
+
+    let bx = cx - bodyLen * 0.5;
+    let byC = bodyBY - bodyHt * 0.85 + pCrouch * 0.3;
+    if (sitAmt > 0.1) { fillEllipse(furM, cx - facing * (bodyLen * 0.28) - 1.5 * s, cy - 2.9 * s, 3 * s, 2.8 * s); }
+    fillEllipse(furM, bx, byC, bodyLen, bodyHt);
+    if (!isBlack) {
+        let bibW = bodyLen * 0.34;
+        let bibX = bx + 0.3 * s;
+        if (facing >= 0) { bibX = bx + bodyLen - bibW - 0.3 * s; }
+        fillEllipse(furL, bibX, byC + bodyHt * 0.38, bibW, bodyHt * 0.56);
+        for st = -1, 1 {
+            let sx = cx + st * 1.2 * s * fAbs;
+            drawLine(furD, 0.85 * s, sx, byC + 0.35 * s, sx - facing * 0.25 * s, byC + 1.4 * s);
+        }
+    }
+    drawEllipse(outC, 1.0 * s, bx, byC, bodyLen, bodyHt);
+
+    if (standAmt > 0.05) {
+        let nrx = rearX + ldx(0, 0) * standAmt; let nry = grY + ldy(0, 0) * standAmt;
+        drawLineCap(furM, 1.25 * s, rearX, hipY, nrx, nry);
+        if (!isBlack) { fillEllipse(furL, nrx - 0.65 * s, nry - 0.5 * s, 1.3 * s, 1 * s); }
+    }
+    let nfx = frontX + ldx(0, 1) * standAmt + facing * pawBat * 2.3 * s;
+    let nfy = grY + ldy(0, 1) * standAmt - pawBat * 2 * s;
+    drawLineCap(furM, 1.25 * s, frontX, shY, nfx, nfy);
+    if (!isBlack) { fillEllipse(furL, nfx - 0.65 * s, nfy - 0.5 * s, 1.3 * s, 1 * s); }
+
+    let hw = 3.9 * s * fAbs; let hh = 3.5 * s;
+    let eatBob = eatAmt * abs(sin(time * 7.5)) * 1.05 * s;
+    let hx = cx + facing * (lerp(bodyLen * 0.26, bodyLen * 0.42 + 0.35 * s, standAmt) + headDip * 1.1 * s);
+    let hy = byC - lerp(0.6, 1.1, standAmt) * s + pCrouch * 0.35 + headDip * 2.6 * s + eatAmt * 1.4 * s + eatBob;
+
+    fillTri(furM, hx - facing * 1.05 * s, hy - hh * 0.34, hx - facing * 0.85 * s, hy - hh * 0.90, hx + facing * 0.1 * s, hy - hh * 0.46);
+    fillTri(furM, hx + facing * 0.2 * s, hy - hh * 0.46, hx + facing * 1.05 * s, hy - hh * 0.90, hx + facing * 1.3 * s, hy - hh * 0.32);
+    fillTri(earInC, hx + facing * 0.42 * s, hy - hh * 0.46, hx + facing * 0.96 * s, hy - hh * 0.76, hx + facing * 1.12 * s, hy - hh * 0.38);
+    fillEllipse(furM, hx - hw * 0.5, hy - hh * 0.5, hw, hh);
+    if (!isBlack) {
+        drawLine(furD, 0.7 * s, hx, hy - hh * 0.42, hx + facing * 0.2 * s, hy - hh * 0.12);
+        fillEllipse(furL, hx + facing * 0.42 * s - 0.8 * s * fAbs, hy + 0.15 * s, 1.6 * s * fAbs, 1.15 * s);
+    }
+    drawEllipse(outC, 1.0 * s, hx - hw * 0.5, hy - hh * 0.5, hw, hh);
+
+    let eyeX = hx + facing * 0.82 * s;
+    let eyeY = hy - 0.32 * s;
+    if (eatAmt > 0.25) {
+        drawArc(rgba(240, 224, 168, 235), 0.55 * s, eyeX - 0.5 * s, eyeY - 0.3 * s, 1 * s, 0.7 * s, 190, 160);
+    } else if (mod(time + lerp(2.1, 0, isBlack), 4.2) > 4.05) {
+        drawLine(rgba(210, 214, 224, 235), 0.52 * s, eyeX - 0.42 * s, eyeY, eyeX + 0.42 * s, eyeY);
+    } else {
+        fillEllipse(eyeC, eyeX - 0.5 * s * fAbs, eyeY - 0.5 * s, 1 * s * fAbs, 1 * s);
+        fillEllipse(rgb(14, 16, 22), eyeX - 0.22 * s * fAbs, eyeY - 0.3 * s, 0.44 * s * fAbs, 0.62 * s);
+    }
+    let noseC = rgba(238, 134, 150, 245);
+    if (isBlack) { noseC = rgba(198, 112, 128, 245); }
+    fillEllipse(noseC, hx + facing * 1.38 * s - 0.28 * s, hy + 0.14 * s, 0.56 * s, 0.44 * s);
+    drawLine(rgba(230, 236, 244, 145), 0.4 * s, hx + facing * 1.05 * s, hy + 0.42 * s, hx + facing * 2.25 * s, hy + 0.24 * s);
+    drawLine(rgba(230, 236, 244, 145), 0.4 * s, hx + facing * 1.05 * s, hy + 0.65 * s, hx + facing * 2.15 * s, hy + 0.78 * s);
+    if (carryFish > 0.05) { drawFish(hx + facing * 2.2 * s, hy + 0.55 * s, 0.78 * carryFish, fishSp, facing); }
+    if (eatAmt > 0.05) { drawFish(cx + facing * 3.8 * s, cy - 0.7 * s, clamp(1 - (eatAmt - 0.1) * 0.85, 0.15, 0.82), fishSp, facing); }
+}
+
+// 1. Distant coastal headland when no Shore 2 behind Harbor
+if (shore2On < 0.5) {
+    pathBegin();
+    pathMove(ox - 4, by + 12 * s);
+    pathBezier(ox + W * 0.14, by - 48 * s, ox + W * 0.36, by - 36 * s, ox + W * 0.56, by - 8 * s);
+    pathLine(ox + W * 0.56, by + 14 * s);
+    pathLine(ox - 4, by + 14 * s);
+    pathClose();
+    if (night) { pathFillGrad(rgba(24, 34, 54, 215), rgba(18, 24, 40, 215), ox, by - 54 * s, ox, by); }
+    else { pathFillGrad(rgba(126, 152, 174, 220), rgba(96, 122, 146, 220), ox, by - 54 * s, ox, by); }
+    let pineC = rgba(56, 98, 72, 230);
+    if (night) { pineC = rgba(18, 34, 40, 225); }
+    for t = 0, 4 {
+        let tx = ox + W * (0.06 + t * 0.085);
+        let ty = by - (28 - t * 3) * s;
+        fillTri(pineC, tx - 5.5 * s, ty + 10 * s, tx, ty - 7 * s, tx + 5.5 * s, ty + 10 * s);
+    }
+}
+
+// 2. Cobblestone Harbor Quay & Seawall
+let quayW = W * 0.52;
+let quayY = by - 5.5 * s;
+if (night) { fillGradRect(rgba(74, 80, 98, 245), rgba(44, 48, 62, 245), ox - 4, quayY, quayW + 4, 28 * s); }
+else { fillGradRect(rgba(164, 158, 148, 250), rgba(108, 104, 98, 250), ox - 4, quayY, quayW + 4, 28 * s); }
+drawLine(outC, 1.0 * s, ox - 4, quayY, ox + quayW, quayY);
+let mortC = rgba(88, 84, 78, 115);
+if (night) { mortC = rgba(28, 32, 44, 115); }
+for row = 0, 1 {
+    let ry = quayY + (4.5 + row * 5) * s;
+    drawLine(mortC, 0.75 * s, ox - 4, ry, ox + quayW, ry);
+    for col = 0, 6 {
+        let rx = ox + (col * 19 + row * 9.5) * s;
+        if (rx < ox + quayW) { drawLine(mortC, 0.75 * s, rx, ry, rx, ry + 5 * s); }
+    }
+}
+if (isSnow) { fillRect(rgba(244, 249, 255, 245), ox - 4, quayY - 2 * s, quayW + 4, 3 * s); }
+
+// 3. Compact Seaside Cottages
+fn drawCottage(i, xf, w0, h0, wDay, rDay, dormer) {
+    let x = ox + W * xf; let w = w0 * s; let h = h0 * s; let bs = quayY;
+    let chimX = x + w * 0.72; let chimTop = bs - h - 8.5 * s;
+    let chC = rgb(128, 84, 72); if (night) { chC = rgb(46, 50, 66); }
+    fillRect(chC, chimX, chimTop, 3.6 * s, 6.5 * s);
+    drawRect(outC, 1.0 * s, chimX, chimTop, 3.6 * s, 6.5 * s);
+    for sm = 0, 2 {
+        let sp = mod(time * 0.32 + i * 0.27 + sm * 0.33, 1.0);
+        let sx = chimX + 1.8 * s + sin(sp * 4.5 + i) * 3 * s + sp * 3.5 * s;
+        let sy = chimTop - 1.5 * s - sp * 13 * s;
+        let sr = (1.6 + sp * 2.2) * s;
+        fillEllipse(rgba(224, 232, 242, sin(sp * pi()) * lerp(145, 95, night)), sx - sr, sy - sr * 0.8, sr * 2, sr * 1.6);
+    }
+    let wc = wDay; if (night) { wc = rgb(56 + i * 4, 64 + i * 3, 84 + i * 4); }
+    fillRect(wc, x, bs - h, w, h);
+    let clapC = rgba(92, 84, 74, 45); if (night) { clapC = rgba(20, 24, 36, 45); }
+    for cy = 1, 4 {
+        let ly = bs - h + cy * 3.5 * s;
+        if (ly < bs - 2 * s) { drawLine(clapC, 0.65 * s, x + 1 * s, ly, x + w - 1 * s, ly); }
+    }
+    drawRect(outC, 1.0 * s, x, bs - h, w, h);
+    let rc = rDay; if (night) { rc = rgb(34, 38, 54); }
+    fillTri(rc, x - 2.6 * s, bs - h, x + w * 0.5, bs - h - 8.5 * s, x + w + 2.6 * s, bs - h);
+    drawPoly(outC, 1.0 * s, x - 2.6 * s, bs - h, x + w * 0.5, bs - h - 8.5 * s, x + w + 2.6 * s, bs - h);
+    if (isSnow) {
+        drawLineCap(rgba(246, 250, 255, 245), 2 * s, x - 2.6 * s, bs - h, x + w * 0.5, bs - h - 8.5 * s);
+        drawLineCap(rgba(246, 250, 255, 245), 2 * s, x + w * 0.5, bs - h - 8.5 * s, x + w + 2.6 * s, bs - h);
+    }
+    if (dormer) {
+        let dx = x + w * 0.36; let dy = bs - h - 5.2 * s;
+        fillRect(wc, dx, dy, 5.5 * s, 4.8 * s); drawRect(outC, 1.0 * s, dx, dy, 5.5 * s, 4.8 * s);
+        let dwC = rgba(68, 96, 128, 220); if (night) { dwC = rgb(255, 212, 102); }
+        fillRect(dwC, dx + 1.4 * s, dy + 1.2 * s, 2.7 * s, 2.8 * s);
+    }
+    for wn = 0, 1 {
+        let wx = x + w * lerp(0.16, 0.58, wn); let wyW = bs - h * 0.72;
+        if (night && !stormDark) { fillEllipse(rgba(255, 202, 86, 75), wx - 2 * s, wyW - 2 * s, 8.8 * s, 9.4 * s); }
+        let gC = rgba(66, 98, 134, 225);
+        if (night) { gC = rgb(255, 214, 106); }
+        if (stormDark) { gC = rgb(48, 56, 68); }
+        fillRect(gC, wx, wyW, 4.8 * s, 5.4 * s); drawRect(outC, 1.0 * s, wx, wyW, 4.8 * s, 5.4 * s);
+        drawLine(rgba(42, 48, 58, 160), 0.6 * s, wx + 2.4 * s, wyW, wx + 2.4 * s, wyW + 5.4 * s);
+        drawLine(rgba(42, 48, 58, 160), 0.6 * s, wx, wyW + 2.7 * s, wx + 4.8 * s, wyW + 2.7 * s);
+    }
+    let drC = rgb(118, 68, 44); if (night) { drC = rgb(42, 34, 30); }
+    fillRect(drC, x + w * 0.41, bs - 7.5 * s, 4.2 * s, 7.5 * s);
+    drawRect(outC, 1.0 * s, x + w * 0.41, bs - 7.5 * s, 4.2 * s, 7.5 * s);
+}
+drawCottage(0, 0.03, 23, 15.0, rgb(236, 224, 202), rgb(174, 72, 58), 1);
+drawCottage(1, 0.14, 21, 18.5, rgb(182, 208, 226), rgb(68, 86, 114), 0);
+drawCottage(2, 0.25, 24, 13.5, rgb(242, 206, 172), rgb(188, 94, 52), 1);
+drawCottage(3, 0.37, 22, 16.5, rgb(224, 232, 218), rgb(148, 66, 62), 0);
+
+// 4. Fish Crates
+let crateC = rgb(178, 132, 82); if (night) { crateC = rgb(76, 56, 40); }
+fillRect(crateC, ox + W * 0.45, quayY - 6 * s, 7.5 * s, 6 * s);
+drawRect(outC, 1.0 * s, ox + W * 0.45, quayY - 6 * s, 7.5 * s, 6 * s);
+fillRect(crateC, ox + W * 0.47, quayY - 11 * s, 6 * s, 5 * s);
+drawRect(outC, 1.0 * s, ox + W * 0.47, quayY - 11 * s, 6 * s, 5 * s);
+
+// 5. Wooden Pier, Pilings, Bollards & Ringing Brass Bell
+let pierX = ox + W * 0.51; let pierW = W * 0.44; let pierY = by - 5.5 * s;
+let woodD = rgb(116, 80, 52); let woodL = rgb(152, 108, 72);
+if (night) { woodD = rgb(52, 40, 32); woodL = rgb(68, 52, 42); }
+for p = 0, 5 {
+    let px = pierX + p * (pierW / 5.5) + 2 * s;
+    fillRect(woodD, px, pierY, 3.4 * s, 14 * s);
+    drawRect(outC, 1.0 * s, px, pierY, 3.4 * s, 14 * s);
+    fillRect(woodD, px - 0.6 * s, pierY - 3.2 * s, 4.6 * s, 3.2 * s);
+}
+fillRect(woodL, pierX, pierY, pierW, 4.5 * s);
+drawRect(outC, 1.0 * s, pierX, pierY, pierW, 4.5 * s);
+
+let bellX = ox + W * 0.56;
+let postC = rgb(108, 74, 48); if (night) { postC = rgb(64, 52, 44); }
+drawLine(postC, 1.8 * s, bellX, pierY, bellX, pierY - 18 * s);
+drawLine(postC, 1.8 * s, bellX, pierY - 17 * s, bellX + 6.5 * s, pierY - 17 * s);
+let bellSw = 0;
+if (shoreClickU >= 0) { bellSw = sin(shoreClickU * pi()) * sin(shoreClickU * 26) * 2.5 * s; }
+fillQuad(rgb(232, 188, 72),
+         bellX + 4.8 * s + bellSw, pierY - 16 * s, bellX + 7.2 * s + bellSw, pierY - 16 * s,
+         bellX + 8.6 * s + bellSw * 1.4, pierY - 11.5 * s, bellX + 3.4 * s + bellSw * 1.4, pierY - 11.5 * s);
+drawPoly(outC, 1.0 * s,
+         bellX + 4.8 * s + bellSw, pierY - 16 * s, bellX + 7.2 * s + bellSw, pierY - 16 * s,
+         bellX + 8.6 * s + bellSw * 1.4, pierY - 11.5 * s, bellX + 3.4 * s + bellSw * 1.4, pierY - 11.5 * s);
+if (shoreClickU >= 0) {
+    let rr = (5 + shoreClickU * 12) * s;
+    drawArc(rgba(255, 224, 118, (1 - shoreClickU) * 210), 1.1 * s, bellX + 6 * s - rr, pierY - 13.5 * s - rr, rr * 2, rr * 2, -45, 90);
+}
+
+for l = 0, 1 {
+    let lx = ox + W * lerp(0.50, 0.70, l);
+    let lb = lerp(quayY, pierY, l);
+    drawLine(rgb(34, 40, 50), 1.5 * s, lx, lb, lx, lb - 14 * s);
+    if (night) {
+        fillEllipse(rgba(255, 206, 92, 95), lx - 7 * s, lb - 21 * s, 14 * s, 14 * s);
+        fillEllipse(rgb(255, 236, 148), lx - 2 * s, lb - 16 * s, 4 * s, 4 * s);
+    }
+}
+
+// 6. Two Moored Fishing Trawlers Floating & Tilting on LIVE Wave 1!
+for b = 0, 1 {
+    let bs = s * lerp(0.80, 0.60, b);
+    let tx = ox + W * lerp(0.78, 0.90, b);
+    let tilt = waveSlope(tx);
+    let bob = sin(time * lerp(2.1, 4.2, stormDark) + b * 2.1) * lerp(0.9, 2.2, stormDark) * bs;
+    let ty = waveY(tx) - 2.5 * bs + bob;
+    drawBezier(rgba(168, 146, 108, 150), 0.85 * s, ox + W * (0.72 + b * 0.14), pierY - 1.5 * s,
+               tx - 16 * bs, ty + 2 * bs, tx - 16 * bs, ty, tx - 16 * bs, ty - 4 * bs);
+    save(); translate(tx, ty); rotate(tilt); translate(-tx, -ty);
+    let hCol = rgb(196, 64, 52);
+    if (b == 1) { hCol = rgb(56, 128, 168); }
+    if (night) { hCol = rgb(52, 60, 78); }
+    fillQuad(hCol, tx - 19 * bs, ty - 4.5 * bs, tx + 20 * bs, ty - 4.5 * bs, tx + 14 * bs, ty + 4.8 * bs, tx - 14 * bs, ty + 4.8 * bs);
+    drawPoly(outC, 1.0 * s, tx - 19 * bs, ty - 4.5 * bs, tx + 20 * bs, ty - 4.5 * bs, tx + 14 * bs, ty + 4.8 * bs, tx - 14 * bs, ty + 4.8 * bs);
+    let trC = rgba(244, 246, 248, 235); if (night) { trC = rgba(148, 158, 178, 170); }
+    drawLine(trC, 1.3 * bs, tx - 16.5 * bs, ty - 1.5 * bs, tx + 17.5 * bs, ty - 1.5 * bs);
+    let cabC = rgb(242, 244, 248); if (night) { cabC = rgb(76, 84, 102); }
+    fillRect(cabC, tx - 6.5 * bs, ty - 14 * bs, 12.5 * bs, 9.5 * bs);
+    drawRect(outC, 1.0 * s, tx - 6.5 * bs, ty - 14 * bs, 12.5 * bs, 9.5 * bs);
+    let ptC = rgba(62, 98, 134, 220); if (night) { ptC = rgb(255, 214, 104); }
+    fillRect(ptC, tx - 3.5 * bs, ty - 11.5 * bs, 6.5 * bs, 4.2 * bs);
+    let msC = rgb(124, 88, 56); if (night) { msC = rgb(72, 60, 52); }
+    drawLine(msC, 1.5 * bs, tx + 3 * bs, ty - 14 * bs, tx + 3 * bs, ty - 29 * bs);
+    drawLine(msC, 1.5 * bs, tx - 3 * bs, ty - 24 * bs, tx + 9 * bs, ty - 24 * bs);
+    drawLine(rgba(180, 190, 204, 130), 0.7 * bs, tx + 3 * bs, ty - 28 * bs, tx - 16 * bs, ty - 4.5 * bs);
+    drawLine(rgba(180, 190, 204, 130), 0.7 * bs, tx + 3 * bs, ty - 28 * bs, tx + 17 * bs, ty - 4.5 * bs);
+    if (night) {
+        fillEllipse(rgba(255, 218, 96, 95), tx - 2.5 * bs, ty - 34.5 * bs, 11 * bs, 11 * bs);
+        fillEllipse(rgb(255, 234, 132), tx + 1.1 * bs, ty - 30.8 * bs, 3.8 * bs, 3.8 * bs);
+    }
+    restore();
+}
+
+// 7. Realistic Coastal Seagull on End Piling
+let gullX = ox + W * 0.91; let gullY = pierY - 5 * s;
+let fEnv = max(propHoverMix * 0.6, clickEnv);
+let wLift = fEnv * sin(time * 16) * 3.4 * s;
+let hLift = fEnv * (1.2 * s + abs(sin(time * 16)) * 1.5 * s);
+let gy = gullY - hLift;
+let gwC = rgb(248, 250, 252); let gsC = rgb(132, 148, 168);
+if (night) { gwC = rgb(198, 206, 222); gsC = rgb(96, 108, 128); }
+drawLine(rgb(232, 152, 48), 0.85 * s, gullX - 0.8 * s, gy - 0.8 * s, gullX - 1.1 * s, gullY + 0.2 * s);
+drawLine(rgb(232, 152, 48), 0.85 * s, gullX + 0.6 * s, gy - 0.8 * s, gullX + 0.5 * s, gullY + 0.2 * s);
+fillTri(gwC, gullX + 1.8 * s, gy - 2.2 * s, gullX + 4.4 * s, gy - 2.9 * s, gullX + 3.6 * s, gy - 1.3 * s);
+fillEllipse(gwC, gullX - 3 * s, gy - 3.6 * s, 5.4 * s, 3 * s);
+drawEllipse(outC, 1.0 * s, gullX - 3 * s, gy - 3.6 * s, 5.4 * s, 3 * s);
+fillEllipse(gwC, gullX - 3.6 * s, gy - 5.4 * s, 2.7 * s, 2.5 * s);
+drawEllipse(outC, 1.0 * s, gullX - 3.6 * s, gy - 5.4 * s, 2.7 * s, 2.5 * s);
+fillTri(rgb(244, 178, 46), gullX - 3.3 * s, gy - 4.4 * s, gullX - 5.2 * s, gy - 3.9 * s, gullX - 3.3 * s, gy - 3.6 * s);
+fillEllipse(rgb(22, 26, 34), gullX - 2.7 * s, gy - 4.6 * s, 0.55 * s, 0.55 * s);
+if (fEnv > 0.05) {
+    drawBezier(gsC, 1.4 * s, gullX - 0.6 * s, gy - 2.8 * s, gullX - 2.6 * s, gy - 5 * s - wLift, gullX - 4.2 * s, gy - 4.5 * s - wLift * 1.1, gullX - 5.6 * s, gy - 2.6 * s - wLift * 0.7);
+    drawBezier(gsC, 1.4 * s, gullX + 0.4 * s, gy - 2.8 * s, gullX + 2.4 * s, gy - 5.2 * s - wLift, gullX + 4 * s, gy - 4.6 * s - wLift * 1.1, gullX + 5.6 * s, gy - 2.6 * s - wLift * 0.7);
+} else {
+    fillTri(gsC, gullX - 1.2 * s, gy - 3.3 * s, gullX + 3.4 * s, gy - 2.3 * s, gullX + 0.6 * s, gy - 1.5 * s);
+    fillTri(rgb(36, 42, 52), gullX + 2.3 * s, gy - 2.5 * s, gullX + 3.9 * s, gy - 2.1 * s, gullX + 2.6 * s, gy - 1.7 * s);
+}
+
+// 8. Day vs. Night Harbor Life
+if (!night) {
+    // 3 strolling villagers
+    for v = 0, 2 {
+        let bX = 0.12; let ampV = 0.03; let spdV = 0.65; let sCol = rgb(214, 88, 76); let vy = quayY;
+        if (v == 1) { bX = 0.34; ampV = 0.02; spdV = 0.50; sCol = rgb(72, 148, 206); }
+        if (v == 2) { bX = 0.61; ampV = 0.025; spdV = 0.72; sCol = rgb(236, 174, 62); vy = pierY; }
+        let vx = ox + W * (bX + sin(time * spdV + v * 1.9) * ampV);
+        let step = abs(sin(time * 3.8 + v)) * 0.9 * s;
+        if (stormDark) { sCol = rgb(238, 194, 48); }
+        else if (isSnow) { sCol = rgb(78, 108, 148); }
+        fillRect(sCol, vx - 1.9 * s, vy - 9 * s - step, 3.8 * s, 6.2 * s);
+        fillEllipse(rgb(238, 194, 162), vx - 1.8 * s, vy - 12.8 * s - step, 3.6 * s, 3.6 * s);
+        drawLine(rgb(36, 42, 54), 1.1 * s, vx - 0.8 * s, vy - 2.8 * s, vx - 1.2 * s, vy);
+        drawLine(rgb(36, 42, 54), 1.1 * s, vx + 0.8 * s, vy - 2.8 * s, vx + 1.2 * s, vy);
+        if (stormDark) {
+            let uc = rgb(86, 186, 128);
+            if (v == 0) { uc = rgb(224, 72, 72); }
+            if (v == 1) { uc = rgb(68, 162, 224); }
+            fillPie(uc, vx - 5.2 * s, vy - 18.5 * s, 10.4 * s, 7 * s, 180, 180);
+        }
+    }
+
+    // Fisherman & bucket + autonomous catch loop
+    let fmX = ox + W * 0.655; let fmY = pierY; let buckX = fmX - 6.5 * s;
+    fillQuad(rgb(156, 108, 68), buckX - 2.8 * s, pierY - 4.5 * s, buckX + 2.8 * s, pierY - 4.5 * s, buckX + 2.2 * s, pierY, buckX - 2.2 * s, pierY);
+    drawPoly(outC, 1.0 * s, buckX - 2.8 * s, pierY - 4.5 * s, buckX + 2.8 * s, pierY - 4.5 * s, buckX + 2.2 * s, pierY, buckX - 2.2 * s, pierY);
+    fillTri(rgb(132, 204, 236), buckX + 0.4 * s, pierY - 4.5 * s, buckX + 2.4 * s, pierY - 6.5 * s, buckX - 0.6 * s, pierY - 6.2 * s);
+    let fmCoat = rgb(68, 128, 186); let fmHat = rgb(222, 188, 114);
+    if (stormDark) { fmCoat = rgb(246, 198, 42); fmHat = rgb(236, 178, 32); }
+    else if (isSnow) { fmCoat = rgb(186, 56, 56); fmHat = rgb(56, 88, 146); }
+    drawLineCap(rgb(42, 54, 74), 1.6 * s, fmX + 1 * s, fmY - 1.5 * s, fmX + 4.5 * s, fmY + 2.8 * s);
+    fillRect(fmCoat, fmX - 2.2 * s, fmY - 8.2 * s, 4.4 * s, 6.8 * s);
+    drawRect(outC, 1.0 * s, fmX - 2.2 * s, fmY - 8.2 * s, 4.4 * s, 6.8 * s);
+    fillEllipse(rgb(238, 194, 162), fmX - 1.9 * s, fmY - 12.2 * s, 3.8 * s, 3.8 * s);
+    fillPie(fmHat, fmX - 2.6 * s, fmY - 14.2 * s, 5.2 * s, 3.6 * s, 180, 180);
+    fillRect(fmHat, fmX - 3.4 * s, fmY - 12.2 * s, 6.8 * s, 1.1 * s);
+
+    let fcRaw = time * 0.072;
+    let catchSp = floor(fcRaw) % 5;
+    let fc = mod(fcRaw, 1.0);
+    let rtX = fmX + 17.5 * s; let rtY = fmY - 15 * s; let hkX = rtX + 2 * s;
+    let watY = waveY(hkX); let hkY = watY; let showF = 0;
+    if (fc < 0.45) { hkY = watY; }
+    else if (fc < 0.65) {
+        let u = (fc - 0.45) / 0.20;
+        rtX = rtX - sin(u * pi()) * 3.5 * s;
+        rtY = rtY + sin(u * pi()) * 4.5 * s;
+        hkY = watY - sin(u * pi()) * 11.5 * s;
+        showF = 1;
+    } else if (fc < 0.82) {
+        let u = (fc - 0.65) / 0.17;
+        rtX = lerp(fmX + 14 * s, buckX + 1 * s, u);
+        rtY = lerp(fmY - 16 * s, fmY - 17.5 * s, u);
+        hkX = lerp(fmX + 18 * s, buckX, u);
+        hkY = lerp(watY - 6 * s, pierY - 4.5 * s, u) - sin(u * pi()) * 8 * s;
+        showF = (u < 0.90);
+    } else {
+        let u = (fc - 0.82) / 0.18;
+        rtX = lerp(buckX + 1 * s, fmX + 17.5 * s, u);
+        rtY = lerp(fmY - 17.5 * s, fmY - 15 * s, u) - sin(u * pi()) * 3 * s;
+        hkX = lerp(buckX, fmX + 19.5 * s, u);
+        hkY = lerp(pierY - 5 * s, watY, u) - sin(u * pi()) * 10 * s;
+    }
+    drawBezier(rgb(138, 92, 54), 1.25 * s, fmX + 1.5 * s, fmY - 5.5 * s, fmX + 8.5 * s, fmY - 11.5 * s, (fmX + rtX) * 0.5, rtY - 1.5 * s, rtX, rtY);
+    drawLine(rgba(224, 238, 248, 165), 0.75 * s, rtX, rtY, hkX, hkY);
+    if (!showF && fc < 0.45) { fillEllipse(rgb(236, 68, 56), hkX - 1.3 * s, hkY - 1.3 * s, 2.6 * s, 2.6 * s); }
+    else if (showF) { drawFish(hkX, hkY, 1.0, catchSp, 1.0); }
+
+    // 17-second autonomous cat play/fish/eat/sleep state machine
+    if (isHover < 0.5) { state.catHoverDone = 0; }
+    let trigCat = newClick > 0.5 || (isHover > 0.5 && state.catHoverDone < 0.5);
+    if (!stormDark && state.catPlay < 0.5 && trigCat) {
+        state.catSleep = 0; state.catPlay = 1; state.catStart = nowSec;
+        state.fishCnt = state.fishCnt + 1;
+        state.fishSp = floor(state.fishCnt) % 5;
+        state.catHoverDone = 1;
+    }
+    if (state.catSleep > 0.5 && (nowSec - state.catSleepStart >= 60)) { state.catSleep = 0; }
+
+    let cXF = 0.21; let bFace = 1; let oFace = 1; let bSit = 1; let oSit = 1;
+    let bRun = 0; let bWalk = 0; let bPlay = 0; let oPlay = 0;
+    let bDip = 0; let bCarry = 0; let bEat = 0; let pPh = 0;
+    if (state.catPlay > 0.5 && !stormDark) {
+        let catT = nowSec - state.catStart;
+        if (catT >= 17) {
+            state.catPlay = 0; state.catSleep = 1; state.catSleepStart = nowSec;
+        } else {
+            if (catT < 0.45) { cXF = 0.21; }
+            else if (catT < 3.4) { cXF = lerp(0.21, 0.562, smoothstep(0.45, 3.4, catT)); }
+            else if (catT < 6.8) { cXF = 0.562 + sin((catT - 3.4) * 3) * 0.007 * smoothstep(3.4, 3.8, catT) * (1 - smoothstep(6.3, 6.8, catT)); }
+            else if (catT < 7.7) { cXF = lerp(0.562, 0.618, smoothstep(6.8, 7.7, catT)); }
+            else if (catT < 8.8) { cXF = 0.618; }
+            else if (catT < 13.5) { cXF = lerp(0.618, 0.21, smoothstep(8.8, 13.5, catT)); }
+
+            if (catT < 8.5) { bFace = 1; }
+            else if (catT < 9.0) { bFace = lerp(1, -1, smoothstep(8.5, 9.0, catT)); }
+            else if (catT < 13.4) { bFace = -1; }
+            else if (catT < 13.9) { bFace = lerp(-1, 1, smoothstep(13.4, 13.9, catT)); }
+
+            if (catT < 2.9) { oFace = 1; oSit = 1; }
+            else if (catT < 3.5) { oFace = lerp(1, -1, smoothstep(2.9, 3.5, catT)); oSit = 1 - smoothstep(2.9, 3.4, catT); }
+            else if (catT < 6.8) { oFace = -1; oSit = 0; }
+            else if (catT < 7.5) { oFace = lerp(-1, 1, smoothstep(6.8, 7.5, catT)); oSit = smoothstep(6.9, 7.5, catT); }
+
+            if (catT < 0.55) { bSit = 1 - smoothstep(0.0, 0.55, catT); }
+            else if (catT >= 13.5) { bSit = smoothstep(13.5, 14.0, catT); }
+            else { bSit = 0; }
+
+            bRun = smoothstep(0.45, 0.9, catT) * (1 - smoothstep(2.9, 3.4, catT));
+            bPlay = smoothstep(3.4, 3.8, catT) * (1 - smoothstep(6.3, 6.8, catT));
+            oPlay = smoothstep(3.45, 3.85, catT) * (1 - smoothstep(6.3, 6.8, catT));
+            bWalk = smoothstep(6.8, 7.05, catT) * (1 - smoothstep(7.55, 7.75, catT)) + smoothstep(8.8, 9.2, catT) * (1 - smoothstep(13.1, 13.5, catT));
+            bDip = smoothstep(7.65, 8.05, catT) * (1 - smoothstep(8.2, 8.55, catT));
+            bCarry = smoothstep(8.1, 8.25, catT) * (1 - smoothstep(13.9, 14.1, catT));
+            bEat = smoothstep(14.0, 14.3, catT) * (1 - smoothstep(16.7, 17.0, catT));
+            pPh = catT - 3.4;
+        }
+    }
+    state.active = (state.catPlay > 0.5);
+    if (!stormDark) { drawCat(ox + W * 0.605, pierY, 0, oFace, oSit, 0, 0, oPlay, pPh + 0.85, 0, 0, 0, 0, 0); }
+    drawCat(ox + W * cXF, lerp(quayY, pierY, cXF >= 0.51), 1, bFace, bSit, bRun, bWalk, bPlay, pPh, bDip, bCarry, bEat, state.fishSp, state.catSleep > 0.5 && state.catPlay < 0.5);
+} else {
+    // Night watchman patrolling with swinging lantern
+    state.catPlay = 0; state.catSleep = 0; state.active = 0;
+    let wx = ox + W * (0.46 + sin(time * 0.42) * 0.16);
+    let wyW = lerp(quayY, pierY, wx >= ox + W * 0.51);
+    let step = abs(sin(time * 3.2)) * 0.8 * s;
+    let lanSw = sin(time * 3.2) * 1.4 * s;
+    let wmC = rgb(48, 62, 92); if (stormDark) { wmC = rgb(232, 188, 48); }
+    fillRect(wmC, wx - 2 * s, wyW - 9.2 * s - step, 4 * s, 6.4 * s);
+    fillEllipse(rgb(178, 144, 122), wx - 1.8 * s, wyW - 12.8 * s - step, 3.6 * s, 3.6 * s);
+    drawLine(rgb(30, 36, 48), 1.1 * s, wx - 0.8 * s, wyW - 2.8 * s, wx - 1.2 * s, wyW);
+    drawLine(rgb(30, 36, 48), 1.1 * s, wx + 0.8 * s, wyW - 2.8 * s, wx + 1.2 * s, wyW);
+    if (stormDark) { fillPie(rgb(58, 86, 128), wx - 5.2 * s, wyW - 18.5 * s, 10.4 * s, 7 * s, 180, 180); }
+    let lx = wx + 3.2 * s + lanSw; let ly = wyW - 5.2 * s;
+    fillEllipse(rgba(255, 204, 82, 115), lx - 5.5 * s, ly - 5.5 * s, 11 * s, 11 * s);
+    fillEllipse(rgb(255, 236, 138), lx - 1.6 * s, ly - 1.6 * s, 3.2 * s, 3.6 * s);
+
+    drawCat(ox + W * 0.21, quayY, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
+    if (!stormDark) {
+        let pv = sin(time * 0.55); let pd = cos(time * 0.55);
+        drawCat(ox + W * (0.28 + pv * 0.08), quayY, 0, lerp(-1, 1, pd >= 0), 0, 0, 0.85, 0, 0, 0, 0, 0, 0, 0);
+    }
+    addReflection(0.22, 18 * s, 9 * s, 22, 5, rgba(255, 204, 96, 165 * max(0.35, nightMix)), rgba(180, 118, 54, 55 * max(0.35, nightMix)));
+    addReflection(0.76, 16 * s, 8 * s, 20, 5, rgba(255, 218, 102, 175 * max(0.35, nightMix)), rgba(214, 136, 62, 55 * max(0.35, nightMix)));
+}

@@ -2,7 +2,7 @@
 
 Community & custom animated sceneries (`.wdcscene`) for the **Wave Desktop Clock** Windhawk mod.
 
-## Quick Download (All 14 Sceneries)
+## Quick Download (All 9 Sceneries)
 
 - **[Download `all-sceneries.zip` (Latest Pack)](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/all-sceneries.zip)** — includes every `.wdcscene` file in a single zip (flat layout, no extra subfolders).
 
@@ -18,18 +18,13 @@ Community & custom animated sceneries (`.wdcscene`) for the **Wave Desktop Clock
 
 ---
 
-## Included Sceneries (14)
+## Included Sceneries (9)
 
 | Scenery | Slot | Download | Description |
 | :--- | :--- | :--- | :--- |
 | **Harbor Village & Fishing Pier** | Foreground (`shore1`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Harbor.wdcscene) · [View](./sceneries/Harbor.wdcscene) | Cottages, stone quay, wave-floating boats, fisherman 5-species catch loop, black/orange cat play-fetch-eat-sleep state machine, realistic seagull & night watchman |
-| **Rocky Tide-Pool Cove** | Foreground (`shore1`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/TidePoolCove.wdcscene) · [View](./sceneries/TidePoolCove.wdcscene) | Stone sea stack arch, swaying kelp, bioluminescent boulders, scuttling crab & harbor seal |
 | **Modern City Skyline** | Background (`shore2`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/City.wdcscene) · [View](./sceneries/City.wdcscene) | Layered skyline with domed glass tower, wind turbine, rooftop crane, glowing night windows, traffic & 5 Wave 1 reflections |
 | **Twin-Tower Bridge** | Background (`shore2`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Bridge.wdcscene) · [View](./sceneries/Bridge.wdcscene) | Gothic twin towers, suspension cables, 3-stage drawbridge traffic clearing & tall-masted ship passage, cyclists, flags & night beacons |
-| **Volcanic Island & Waterfall** | Background (`shore2`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Volcano.wdcscene) · [View](./sceneries/Volcano.wdcscene) | Jagged volcanic cone, crater lava glow, rising smoke puffs & cascading tropical waterfall |
-| **Arctic Iceberg & Penguins** | Background (`shore2`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Arctic.wdcscene) · [View](./sceneries/Arctic.wdcscene) | Crystalline icebergs, drifting ice floe & waddling/belly-sliding penguin |
-| **Ancient Ruins & Temple** | Background (`shore2`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Ruins.wdcscene) · [View](./sceneries/Ruins.wdcscene) | Weathered temple colonnade, broken pediment, swaying vines & mystical glowing runes |
-| **Dinosaur Land** | Background (`shore2`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/DinoLand.wdcscene) · [View](./sceneries/DinoLand.wdcscene) | Smoking volcano, grazing brontosaurus, baby dino egg & gliding pterodactyl |
 | **Desert Oasis & Caravan** | Panorama (`shore3`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Desert.wdcscene) · [View](./sceneries/Desert.wdcscene) | Rounded desert dunes, Kasbah fortress, day caravan & tumbleweed, night campfire with sitting nomad & resting camels, gazelle & campfire-only night reflection |
 | **Grand Mansion & Rose Garden** | Panorama (`shore3`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Mansion.wdcscene) · [View](./sceneries/Mansion.wdcscene) | Classical sandstone mansion, 7 cypress trees, rose gazebo, 3-tier fountain with animated jets & rainbow mist, drinking birds & squirrel, 5 night reflections |
 | **Seaside Carnival, Circus & Coaster** | Panorama (`shore3`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Carnival.wdcscene) · [View](./sceneries/Carnival.wdcscene) | Yellow closed-loop twin-hill roller coaster, Ferris wheel, Big-Top, teal carousel, shooting gallery, juggling joker, unicyclist, night fire breather & 10s fireworks |

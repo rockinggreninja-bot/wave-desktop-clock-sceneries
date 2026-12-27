@@ -22,7 +22,7 @@ jobs:
       - name: Build all-sceneries.zip
         run: |
           zip -j all-sceneries.zip sceneries/*.wdcscene
-          ls -lh all-sceneries.zip
+          ls -lh all-sceneries.zip sceneries/*.wdcscene
 
       - name: Create or update latest release
         env:
@@ -30,11 +30,11 @@ jobs:
         run: |
           TAG="latest"
           TITLE="Latest Sceneries Pack"
-          NOTES="Automatically built bundle containing all `.wdcscene` files from `sceneries/`. Extract the contents directly into `Documents\WaveDesktopClock\Sceneries\` and click **Refresh** in **Sceneries & Gallery**."
+          NOTES="Automatically built release containing \`all-sceneries.zip\` and every individual \`.wdcscene\` file as a direct one-click download. Put downloaded files into \`Documents\\WaveDesktopClock\\Sceneries\\\` and click **Refresh** in **Sceneries & Gallery**."
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" all-sceneries.zip --clobber
+            gh release upload "$TAG" all-sceneries.zip sceneries/*.wdcscene --clobber
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest
           else
-            gh release create "$TAG" all-sceneries.zip --title "$TITLE" --notes "$NOTES" --latest
+            gh release create "$TAG" all-sceneries.zip sceneries/*.wdcscene --title "$TITLE" --notes "$NOTES" --latest
           fi

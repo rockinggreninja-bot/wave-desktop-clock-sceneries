@@ -1,0 +1,40 @@
+name: Publish Sceneries Pack
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "sceneries/*.wdcscene"
+      - ".github/workflows/release-sceneries.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build all-sceneries.zip
+        run: |
+          zip -j all-sceneries.zip sceneries/*.wdcscene
+          ls -lh all-sceneries.zip
+
+      - name: Create or update latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="latest"
+          TITLE="Latest Sceneries Pack"
+          NOTES="Automatically built bundle containing all `.wdcscene` files from `sceneries/`. Extract the contents directly into `Documents\WaveDesktopClock\Sceneries\` and click **Refresh** in **Sceneries & Gallery**."
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" all-sceneries.zip --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" all-sceneries.zip --title "$TITLE" --notes "$NOTES" --latest
+          fi

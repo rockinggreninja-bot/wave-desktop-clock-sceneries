@@ -1,66 +1,1081 @@
 // @name Autumn Windmill
 // @author rockinggreninja-bot
-// @slot shore3
+// @slot shore2
 
-// Rolling autumn hills
-let hill1 = blend(rgb(176, 128, 62), rgb(56, 44, 38), nightMix);
-let hill2 = blend(rgb(142, 98, 48), rgb(44, 34, 32), nightMix);
-fillEllipse(hill1, ox - 24*s, wy - 34*s, W*0.70, 50*s);
-fillEllipse(hill2, ox + W*0.36, wy - 38*s, W*0.76, 56*s);
+// === State, Weather & Time-of-Day Helpers ===
+let wet = (rain + storm > 0.45) || stormDark;
+let stormy = (storm > 0.40) || isStorm;
+let snowy = (snow > 0.35) || isSnow;
+let clearSunny = (sunny > 0.35) && !wet && !snowy;
 
-// Warm meadow bank
-fillGradRect(blend(rgb(162, 122, 54), rgb(48, 42, 34), nightMix),
-             blend(rgb(122, 88, 38), rgb(34, 30, 28), nightMix),
-             ox, wy - 10*s, W, 12*s);
-
-// Cozy Cottage (right)
-let cx = ox + W*0.72;
-let wallC = blend(rgb(236, 216, 182), rgb(88, 82, 84), nightMix);
-let roofC = blend(rgb(164, 72, 52), rgb(64, 32, 34), nightMix);
-fillRect(wallC, cx - 18*s, wy - 26*s, 36*s, 18*s);
-fillTri(roofC, cx - 22*s, wy - 26*s, cx, wy - 40*s, cx + 22*s, wy - 26*s);
-let winC = blend(rgb(142, 178, 206), rgb(255, 214, 108), nightMix);
-fillRect(winC, cx - 11*s, wy - 20*s, 7*s, 8*s);
-fillRect(winC, cx + 4*s, wy - 20*s, 7*s, 8*s);
-
-// Countryside Windmill (left-center)
-let mx = ox + W*0.32;
-let millC = blend(rgb(228, 208, 174), rgb(82, 78, 82), nightMix);
-fillQuad(millC, mx - 8*s, wy - 42*s, mx + 8*s, wy - 42*s, mx + 14*s, wy - 8*s, mx - 14*s, wy - 8*s);
-fillTri(roofC, mx - 10*s, wy - 42*s, mx, wy - 52*s, mx + 10*s, wy - 42*s);
-fillRect(winC, mx - 2.5*s, wy - 30*s, 5*s, 7*s);
-
-// Smoothly rotating Windmill Sails (boosted by hover & click)
-state.sailAng = state.sailAng + dt * (0.9 + hoverMix * 1.1 + clickEnv * 1.8);
-let hubX = mx;
-let hubY = wy - 40*s;
-let armC = blend(rgb(96, 66, 46), rgb(44, 34, 32), nightMix);
-let sailC = blend(rgba(246, 236, 214, 225), rgba(146, 138, 132, 225), nightMix);
-for k = 0, 3 {
-    let a = state.sailAng + k * pi() * 0.5;
-    let ex = hubX + cos(a) * 24*s;
-    let ey = hubY + sin(a) * 24*s;
-    drawLine(armC, 2.0*s, hubX, hubY, ex, ey);
-    let nx = -sin(a) * 5.5*s;
-    let ny = cos(a) * 5.5*s;
-    let bx = hubX + cos(a) * 7*s;
-    let by = hubY + sin(a) * 7*s;
-    fillQuad(sailC, bx, by, ex, ey, ex + nx, ey + ny, bx + nx, by + ny);
+let gMix = clamp(goldenMix * 0.90, 0.0, 1.0);
+let nMix = clamp(nightMix, 0.0, 1.0);
+fn bc(dc, gc, nc) {
+    return blend(blend(dc, nc, nMix), gc, gMix);
 }
-fillEllipse(armC, hubX - 2.5*s, hubY - 2.5*s, 5*s, 5*s);
 
-// Drifting Autumn Leaves
-let leafCount = 7 + floor(clickEnv * 7);
-for l = 0, 13 {
-    if (l <= leafCount && !storm) {
-        let lx = ox + mod(W*(0.08 + l*0.14) + time*(14 + hoverMix*8)*s, W);
-        let ly = wy - 48*s + mod(time*(12 + l*1.2)*s + l*8*s, 40*s);
-        let lc = (l % 2 == 0) ? rgb(228, 118, 44) : rgb(212, 68, 48);
-        fillEllipse(lc, lx, ly, 2.6*s, 1.5*s);
+// Persistent zone-aware uninterrupted interactive animations
+if (newClick > 0.5) {
+    state.pulseGoal = 1.0;
+    // Left maple tree click: uninterruptible canopy shake + randomized sweeping leaf wave
+    if (clickX < 0.34) {
+        if (state.leafBurstU <= 0.0001) {
+            state.leafBurstU = 0.0005;
+            state.leafBurstSeed = clickSeq * 17.13 + mod(time * 8.3, 91.0) + 1.7;
+        }
+        if (state.treeShakeU <= 0.0001) { state.treeShakeU = 0.0005; }
+    }
+    // Pumpkin gatherer click: independent pumpkin lift & happy bob
+    if (clickX >= 0.14 && clickX <= 0.28 && state.gatherActU <= 0.0001) {
+        state.gatherActU = 0.0005;
+    }
+    // Scarecrow click: scarecrow sways and startles perched crow into flight!
+    if (clickX >= 0.18 && clickX <= 0.31) {
+        if (state.scareSwayU <= 0.0001) { state.scareSwayU = 0.0005; }
+        if (state.crowCycle >= 0.26 && state.crowCycle <= 0.74 && state.crowU <= 0.0001) {
+            state.crowU = 0.0005;
+            state.crowCycle = 0.88;
+        }
+    }
+    // Center wheat field click: startled flock of little autumn birds takes flight!
+    if (clickX >= 0.28 && clickX <= 0.58 && state.flockU <= 0.0001) {
+        state.flockU = 0.0005;
+    }
+    // Windmill click: smooth wind gust accelerates sails + puffs gentle flour dust
+    if (clickX >= 0.58 && clickX <= 0.80) {
+        state.gustGoal = 1.0;
+        if (state.flourU <= 0.0001) { state.flourU = 0.0005; }
+    }
+    // Path click near miller: independent miller wave + tiny flour puff
+    if (clickX >= 0.44 && clickX <= 0.72 && state.millerWaveU <= 0.0001) {
+        state.millerWaveU = 0.0005;
+    }
+    // Right cottage/yard click: chimney smoke ring + pup hop + resident independent interaction
+    if (clickX > 0.78) {
+        if (state.smokeRingU <= 0.0001) { state.smokeRingU = 0.0005; }
+        if (state.pupHopU <= 0.0001) { state.pupHopU = 0.0005; }
+        if (state.residentActU <= 0.0001) { state.residentActU = 0.0005; }
+    }
+}
+if (state.initDone < 0.5) {
+    state.initDone = 1.0;
+    state.milX = 0.625;
+    state.milDir = -1.0;
+    state.milCarry = 1.0;
+    state.crateSacks = 1.0;
+    state.milPause = 0.0;
+    state.milPh = 0.0;
+    state.pupX = 0.785;
+    state.pupDir = -1.0;
+    state.pupPh = 0.0;
+}
+state.pulseGoal = max(0.0, state.pulseGoal - dt * 0.65);
+state.gustGoal = max(0.0, state.gustGoal - dt * 0.30);
+state.pulse = state.pulse + (state.pulseGoal - state.pulse) * clamp(dt * 6.0, 0.0, 1.0);
+state.gust = state.gust + (state.gustGoal - state.gust) * clamp(dt * 3.0, 0.0, 1.0);
+
+if (state.leafBurstU > 0.0) {
+    state.leafBurstU = state.leafBurstU + dt * 0.15;
+    if (state.leafBurstU >= 1.0) { state.leafBurstU = 0.0; }
+}
+if (state.treeShakeU > 0.0) {
+    state.treeShakeU = state.treeShakeU + dt * 0.55;
+    if (state.treeShakeU >= 1.0) { state.treeShakeU = 0.0; }
+}
+if (state.flockU > 0.0) {
+    state.flockU = state.flockU + dt * 0.28;
+    if (state.flockU >= 1.0) { state.flockU = 0.0; }
+}
+if (state.flourU > 0.0) {
+    state.flourU = state.flourU + dt * 0.48;
+    if (state.flourU >= 1.0) { state.flourU = 0.0; }
+}
+if (state.smokeRingU > 0.0) {
+    state.smokeRingU = state.smokeRingU + dt * 0.34;
+    if (state.smokeRingU >= 1.0) { state.smokeRingU = 0.0; }
+}
+if (state.pupHopU > 0.0) {
+    state.pupHopU = state.pupHopU + dt * 1.4;
+    if (state.pupHopU >= 1.0) { state.pupHopU = 0.0; }
+}
+if (state.gatherActU > 0.0) {
+    state.gatherActU = state.gatherActU + dt * 0.42;
+    if (state.gatherActU >= 1.0) { state.gatherActU = 0.0; }
+}
+if (state.millerWaveU > 0.0) {
+    state.millerWaveU = state.millerWaveU + dt * 0.46;
+    if (state.millerWaveU >= 1.0) { state.millerWaveU = 0.0; }
+}
+if (state.residentActU > 0.0) {
+    state.residentActU = state.residentActU + dt * 0.40;
+    if (state.residentActU >= 1.0) { state.residentActU = 0.0; }
+}
+if (state.scareSwayU > 0.0) {
+    state.scareSwayU = state.scareSwayU + dt * 0.55;
+    if (state.scareSwayU >= 1.0) { state.scareSwayU = 0.0; }
+}
+if (state.crowU > 0.0) {
+    state.crowU = state.crowU + dt * 0.28;
+    if (state.crowU >= 1.0) { state.crowU = 0.0; }
+}
+state.crowCycle = mod(state.crowCycle + dt * 0.048, 1.0);
+state.actPh = mod(state.actPh + dt * 0.38, 628.3185);
+
+// Continuous smooth phases (zero jumps!)
+let stormMul = 1.0;
+if (stormy) { stormMul = 1.9; }
+let sailSpeed = (0.42 + state.gust * 0.72 + hoverMix * 0.22) * stormMul;
+state.sailAng = mod(state.sailAng + dt * sailSpeed, 6.283185);
+state.smokePh = mod(state.smokePh + dt * (0.72 * stormMul), 628.3185);
+state.leafPh = mod(state.leafPh + dt * (0.88 + state.gust * 0.42) * stormMul, 10000.0);
+state.swayPh = mod(state.swayPh + dt * (1.15 * stormMul), 628.3185);
+state.goosePh = mod(state.goosePh + dt * 0.52, 628.3185);
+state.ffPh = mod(state.ffPh + dt * 1.1, 628.3185);
+
+// Raise cleanly above wave crests (and even higher when Foreground shore1 is enabled!)
+let liftY = 8.5 * s;
+if (shore1On > 0.5) { liftY = 17.5 * s; }
+let by = wy + 1 * s - liftY;
+let ink = bc(rgba(38, 28, 24, 220), rgba(40, 24, 22, 226), rgba(16, 14, 24, 234));
+let inkSoft = bc(rgba(58, 44, 34, 148), rgba(56, 36, 30, 158), rgba(22, 20, 32, 174));
+
+// Shared Palette (Warm Autumn Day / Golden Sunset / Cozy Night)
+let hillFar   = bc(rgb(206, 178, 128), rgb(196, 146, 108), rgb(62, 56, 68));
+let grassL    = bc(rgb(184, 176, 102), rgb(194, 154, 86),  rgb(54, 62, 52));
+let grassD    = bc(rgb(138, 134, 74),  rgb(138, 106, 62),  rgb(34, 42, 40));
+let wheatHi   = bc(rgb(244, 218, 138), rgb(248, 192, 112), rgb(96, 86, 68));
+let wheatMid  = bc(rgb(224, 186, 106), rgb(224, 148, 86),  rgb(72, 66, 58));
+let plasterL  = bc(rgb(238, 226, 204), rgb(242, 202, 172), rgb(104, 96, 108));
+let plasterD  = bc(rgb(198, 182, 162), rgb(186, 146, 126), rgb(72, 66, 80));
+let stoneL    = bc(rgb(174, 166, 158), rgb(178, 144, 132), rgb(82, 78, 92));
+let stoneM    = bc(rgb(134, 126, 122), rgb(134, 104, 102), rgb(58, 56, 68));
+let stoneD    = bc(rgb(96, 90, 92),    rgb(92, 70, 74),    rgb(38, 36, 48));
+let roofTop   = bc(rgb(112, 124, 138), rgb(104, 98, 124),  rgb(42, 48, 70));
+let roofDk    = bc(rgb(68, 78, 92),    rgb(62, 58, 82),    rgb(26, 30, 46));
+let woodM     = bc(rgb(122, 82, 56),   rgb(124, 68, 48),   rgb(56, 38, 34));
+let woodD     = bc(rgb(78, 50, 36),    rgb(74, 40, 32),    rgb(32, 22, 24));
+let woodL     = bc(rgb(162, 114, 78),  rgb(168, 98, 66),   rgb(78, 56, 46));
+let clothC    = bc(rgb(238, 222, 192), rgb(244, 202, 168), rgb(126, 116, 118));
+let clothD    = bc(rgb(206, 186, 156), rgb(204, 160, 128), rgb(92, 84, 90));
+let barkC     = bc(rgb(104, 78, 60),   rgb(98, 62, 52),    rgb(44, 34, 36));
+let barkD     = bc(rgb(68, 48, 38),    rgb(62, 38, 34),    rgb(24, 20, 24));
+let mapRed    = bc(rgb(198, 84, 46),   rgb(212, 74, 42),   rgb(98, 42, 38));
+let mapOrg    = bc(rgb(228, 126, 52),  rgb(238, 114, 46),  rgb(122, 62, 38));
+let mapGold   = bc(rgb(244, 178, 72),  rgb(248, 164, 62),  rgb(138, 96, 48));
+let birchYel  = bc(rgb(236, 194, 84),  rgb(242, 174, 68),  rgb(112, 88, 52));
+let birchHi   = bc(rgb(252, 224, 122), rgb(252, 206, 102), rgb(138, 112, 64));
+let pumpC     = bc(rgb(228, 118, 40),  rgb(236, 106, 34),  rgb(128, 62, 32));
+let pumpHi    = bc(rgb(250, 162, 72),  rgb(252, 148, 62),  rgb(158, 86, 42));
+let winGlow   = bc(rgb(252, 212, 112), rgb(255, 208, 96),  rgb(255, 214, 104));
+let winA      = clamp(0.68 + 0.32 * nMix + 0.20 * gMix + 0.16 * state.pulse, 0.0, 1.0);
+
+let lShake = 0.0;
+if (state.treeShakeU > 0.0) {
+    let su = state.treeShakeU;
+    lShake = sin(su * 18.85) * (1.0 - su) * (1.0 - su) * 2.8 * s;
+}
+let treeSw = sin(state.swayPh) * 0.9 * s + lShake;
+
+// Helpers
+fn drawLeaf(lx, ly, rad, rot, col) {
+    let dx = cos(rot) * rad;
+    let dy = sin(rot) * rad;
+    let nx = -sin(rot) * rad * 0.58;
+    let ny = cos(rot) * rad * 0.58;
+    fillPoly(col, lx - dx, ly - dy, lx + nx, ly + ny, lx + dx, ly + dy, lx - nx, ly - ny);
+    drawLine(inkSoft, 0.30 * s, lx - dx * 0.8, ly - dy * 0.8, lx + dx * 0.9, ly + dy * 0.9);
+}
+
+fn drawFoliagePuff(cx, cy, rx, ry, colMain, colHi) {
+    let seed = cx * 0.037 + cy * 0.053;
+    fillEllipse(withAlpha(colMain, 190), cx - rx * 0.92, cy - ry * 0.88, rx * 1.84, ry * 1.76);
+    for li = 0, 11 {
+        let a = seed + li * 0.5236;
+        let rr = 0.42 + mod(li * 0.37, 0.48);
+        let lx = cx + cos(a) * rx * rr;
+        let ly = cy + sin(a) * ry * rr;
+        let lr = (2.1 + mod(li * 0.61, 1.5)) * s;
+        let cL = colMain;
+        if (li % 3 == 0) { cL = colHi; }
+        drawLeaf(lx, ly, lr, a * 1.7 + li, cL);
+        if (li % 2 == 0) {
+            fillEllipse(cL, lx - lr * 0.48, ly - lr * 0.48, lr * 0.96, lr * 0.96);
+        }
+    }
+    if (snowy) {
+        fillEllipse(rgba(244, 248, 255, 224), cx - rx * 0.72, cy - ry * 0.96, rx * 1.44, ry * 0.52);
     }
 }
 
-if (nightMix > 0.25) {
-    addReflection(0.32, 14*s, 7*s, 18, 4, rgba(255, 212, 108, 150), rgba(196, 128, 54, 45));
-    addReflection(0.72, 20*s, 10*s, 18, 4, rgba(255, 214, 112, 165), rgba(204, 134, 58, 50));
+fn drawRock(bx, by0, rx, ry) {
+    fillEllipse(rgba(22, 18, 16, 65), bx - rx * 0.88, by0 - ry * 0.14, rx * 1.76, ry * 0.42);
+    pathBegin();
+    pathMove(bx - rx, by0);
+    pathBezier(bx - rx * 0.95, by0 - ry * 0.95, bx - rx * 0.25, by0 - ry * 1.22, bx + rx * 0.32, by0 - ry * 0.92);
+    pathBezier(bx + rx * 0.88, by0 - ry * 0.72, bx + rx * 1.04, by0 - ry * 0.22, bx + rx * 0.94, by0);
+    pathClose();
+    pathFillGrad(stoneL, stoneD, bx - rx * 0.3, by0 - ry * 1.1, bx + rx * 0.4, by0);
+    drawBezier(stoneD, 0.38 * s, bx - rx * 0.48, by0 - ry * 0.65, bx - rx * 0.1, by0 - ry * 0.45, bx + rx * 0.3, by0 - ry * 0.52, bx + rx * 0.62, by0 - ry * 0.24);
+    if (snowy) {
+        fillEllipse(rgba(244, 248, 255, 226), bx - rx * 0.72, by0 - ry * 1.08, rx * 1.44, ry * 0.56);
+    }
+    pathBegin();
+    pathMove(bx - rx, by0);
+    pathBezier(bx - rx * 0.95, by0 - ry * 0.95, bx - rx * 0.25, by0 - ry * 1.22, bx + rx * 0.32, by0 - ry * 0.92);
+    pathBezier(bx + rx * 0.88, by0 - ry * 0.72, bx + rx * 1.04, by0 - ry * 0.22, bx + rx * 0.94, by0);
+    pathClose();
+    pathStroke(ink, 0.65 * s);
+}
+
+fn drawPumpkin(px, py, rx, ry) {
+    fillEllipse(rgba(24, 18, 14, 62), px - rx * 0.88, py - 0.8 * s, rx * 1.76, 2.2 * s);
+    drawLineCap(bc(rgb(82, 108, 48), rgb(84, 96, 44), rgb(38, 52, 34)), 1.05 * s, px, py - ry * 1.65, px + 0.7 * s, py - ry * 2.25);
+    fillEllipse(pumpC, px - rx, py - ry * 1.9, rx * 2.0, ry * 1.9);
+    fillEllipse(pumpHi, px - rx * 0.68, py - ry * 1.78, rx * 1.24, ry * 1.54);
+    drawEllipse(inkSoft, 0.45 * s, px - rx * 0.48, py - ry * 1.85, rx * 0.96, ry * 1.8);
+    drawEllipse(ink, 0.58 * s, px - rx, py - ry * 1.9, rx * 2.0, ry * 1.9);
+    if (snowy) {
+        fillEllipse(rgba(244, 248, 255, 215), px - rx * 0.72, py - ry * 1.95, rx * 1.44, ry * 0.58);
+    }
+}
+
+fn drawGrassTuft(gx, gy) {
+    let gsw = sin(state.swayPh * 1.1 + gx * 0.05) * 0.45 * s;
+    drawLineCap(grassD, 0.65 * s, gx, gy, gx - 1.5 * s + gsw, gy - 2.8 * s);
+    drawLineCap(grassL, 0.55 * s, gx, gy, gx + 0.2 * s + gsw, gy - 3.6 * s);
+    drawLineCap(grassD, 0.65 * s, gx, gy, gx + 1.6 * s + gsw, gy - 2.6 * s);
+}
+
+// =========================================================================
+// 1. Soft Autumn Sky Horizon Glow, Distant Geese & Rolling Wheat Meadow
+// =========================================================================
+if (gMix > 0.15) {
+    fillGradEllipse(rgba(255, 206, 128, 72 * gMix), rgba(255, 168, 92, 0), ox + W * 0.18, by - 58 * s, W * 0.34, 42 * s);
+}
+// Distant migrating autumn geese gliding calmly in a gentle V formation (Day/Sunset)
+if (nMix < 0.45 && !stormy) {
+    let gxBase = ox - 16 * s + mod(state.goosePh * 12.0 * s, W + 44 * s);
+    let gyBase = by - 58.0 * s + sin(state.goosePh * 0.9) * 3.0 * s;
+    let gCol = bc(rgba(68, 56, 48, 175), rgba(84, 52, 46, 190), rgba(160, 170, 190, 90));
+    for gi = 0, 3 {
+        let vx = gxBase - gi * 5.2 * s;
+        let vy = gyBase + (gi % 2 * 2 - 1) * gi * 2.2 * s;
+        let fl = sin(state.swayPh * 4.2 + gi * 1.1) * 1.5 * s;
+        drawBezier(gCol, 0.65 * s, vx - 2.8 * s, vy - fl, vx - 1.2 * s, vy - 1.0 * s, vx - 0.3 * s, vy - 0.4 * s, vx, vy);
+        drawBezier(gCol, 0.65 * s, vx, vy, vx + 0.3 * s, vy - 0.4 * s, vx + 1.2 * s, vy - 1.0 * s, vx + 2.8 * s, vy - fl);
+    }
+}
+
+// Soft distant autumn bushes behind hills
+for fh = 0, 5 {
+    let fx = ox + W * (0.08 + fh * 0.055);
+    fillEllipse(withAlpha(hillFar, 185), fx - 12 * s, by - (26 + (fh % 2) * 4) * s, 24 * s, 14 * s);
+}
+for fh2 = 0, 3 {
+    let fx2 = ox + W * (0.52 + fh2 * 0.045);
+    fillEllipse(withAlpha(mapOrg, 155), fx2 - 10 * s, by - (26 + (fh2 % 2) * 4) * s, 20 * s, 13 * s);
+}
+
+// Far rolling golden wheat hill (extends deeply down to wy + 62*s!)
+pathBegin();
+pathMove(ox, by - 26 * s);
+pathBezier(ox + W * 0.16, by - 32 * s, ox + W * 0.36, by - 29 * s, ox + W * 0.54, by - 22 * s);
+pathLine(ox + W, by - 24 * s);
+pathLine(ox + W, wy + 62 * s);
+pathLine(ox, wy + 62 * s);
+pathClose();
+pathFillGrad(wheatHi, wheatMid, ox, by - 32 * s, ox, by - 8 * s);
+drawBezier(inkSoft, 0.5 * s, ox, by - 26 * s, ox + W * 0.16, by - 32 * s, ox + W * 0.36, by - 29 * s, ox + W * 0.54, by - 22 * s);
+
+// Subtle swaying wheat stalks across the open golden meadow
+for wh = 0, 14 {
+    let wx = ox + W * (0.20 + wh * 0.022);
+    let wyW = by - (14.0 + (wh % 3) * 3.8) * s;
+    let wsw = sin(state.swayPh + wh * 0.75) * 1.15 * s;
+    drawLineCap(withAlpha(wheatHi, 175), 0.55 * s, wx, wyW, wx + wsw, wyW - 4.4 * s);
+}
+
+// === Friendly Scarecrow + Visiting Crow standing along the golden wheat horizon line ===
+let scX = ox + W * 0.242;
+let scY = by - 24.5 * s;
+let scTilt = sin(state.swayPh * 0.9) * 0.5 * s;
+if (state.scareSwayU > 0.0) {
+    let su = state.scareSwayU;
+    scTilt = scTilt + sin(su * 18.85) * (1.0 - su) * (1.0 - su) * 2.6 * s;
+}
+let scTopX = scX + scTilt;
+let scArmY = scY - 12.8 * s;
+let scSleeve = sin(state.swayPh * 2.2) * 1.0 * s;
+// Wooden stake & crossbar
+drawLineCap(woodD, 1.3 * s, scX, scY + 2 * s, scTopX, scY - 17.5 * s);
+drawLineCap(woodD, 1.1 * s, scTopX - 8.2 * s, scArmY, scTopX + 8.2 * s, scArmY - 0.5 * s);
+// Fluttering coat sleeves & tunic body
+fillPoly(bc(rgb(176, 74, 52), rgb(188, 68, 46), rgb(96, 46, 44)),
+    scTopX - 6.8 * s, scArmY - 1.2 * s,
+    scTopX + 6.8 * s, scArmY - 1.6 * s,
+    scTopX + 6.4 * s, scArmY + 1.4 * s + scSleeve * 0.4,
+    scTopX - 6.4 * s, scArmY + 1.6 * s - scSleeve * 0.4);
+drawPoly(ink, 0.48 * s,
+    scTopX - 6.8 * s, scArmY - 1.2 * s,
+    scTopX + 6.8 * s, scArmY - 1.6 * s,
+    scTopX + 6.4 * s, scArmY + 1.4 * s + scSleeve * 0.4,
+    scTopX - 6.4 * s, scArmY + 1.6 * s - scSleeve * 0.4);
+fillRoundRect(bc(rgb(104, 118, 72), rgb(118, 102, 58), rgb(62, 70, 52)), scTopX - 2.6 * s, scArmY - 1.2 * s, 5.2 * s, 6.8 * s, 1.0 * s);
+drawRoundRect(ink, 0.52 * s, scTopX - 2.6 * s, scArmY - 1.2 * s, 5.2 * s, 6.8 * s, 1.0 * s);
+// Straw cuffs peeking from sleeves
+drawLine(wheatHi, 0.65 * s, scTopX - 7.8 * s, scArmY - 0.2 * s, scTopX - 6.4 * s, scArmY - 0.4 * s);
+drawLine(wheatHi, 0.65 * s, scTopX + 6.6 * s, scArmY - 0.6 * s, scTopX + 8.0 * s, scArmY - 0.8 * s);
+// Burlap sack head + stitched eyes
+fillEllipse(clothC, scTopX - 2.4 * s, scArmY - 6.2 * s, 4.8 * s, 4.8 * s);
+drawEllipse(ink, 0.52 * s, scTopX - 2.4 * s, scArmY - 6.2 * s, 4.8 * s, 4.8 * s);
+fillEllipse(ink, scTopX - 1.0 * s, scArmY - 4.2 * s, 0.55 * s, 0.55 * s);
+fillEllipse(ink, scTopX + 0.5 * s, scArmY - 4.2 * s, 0.55 * s, 0.55 * s);
+// Jaunty wide straw hat
+fillEllipse(bc(rgb(214, 174, 92), rgb(228, 162, 78), rgb(118, 96, 58)), scTopX - 4.6 * s, scArmY - 6.8 * s, 9.2 * s, 2.2 * s);
+drawEllipse(ink, 0.48 * s, scTopX - 4.6 * s, scArmY - 6.8 * s, 9.2 * s, 2.2 * s);
+fillPoly(bc(rgb(202, 160, 82), rgb(214, 148, 70), rgb(108, 86, 52)),
+    scTopX - 2.5 * s, scArmY - 6.2 * s, scTopX - 1.4 * s, scArmY - 9.8 * s, scTopX + 1.8 * s, scArmY - 9.6 * s, scTopX + 2.6 * s, scArmY - 6.2 * s);
+drawPoly(ink, 0.45 * s,
+    scTopX - 2.5 * s, scArmY - 6.2 * s, scTopX - 1.4 * s, scArmY - 9.8 * s, scTopX + 1.8 * s, scArmY - 9.6 * s, scTopX + 2.6 * s, scArmY - 6.2 * s);
+// Visiting crow: lands on the scarecrow's hat, pecks/hops/looks around, then flies away!
+// Contrast-aware plumage + soft rim outline so it stays visible on both light skies & dark acrylic/night!
+let crwCol = bc(rgb(36, 40, 50), rgb(46, 36, 44), rgb(64, 72, 92));
+let crwRim = bc(rgba(255, 248, 232, 165), rgba(255, 218, 168, 175), rgba(214, 224, 244, 215));
+let perchX = scTopX + 0.3 * s;
+let perchY = scArmY - 10.2 * s;
+if (state.crowU > 0.0) {
+    // Startled takeoff flight on click
+    let cu = state.crowU;
+    let fxC = perchX + cu * 54.0 * s;
+    let fyC = perchY - cu * 46.0 * s + sin(cu * 9.0) * 3.0 * s;
+    let cfA = smoothstep(1.0, 0.72, cu) * 245.0;
+    let cFl = sin(cu * 34.0) * 2.5 * s;
+    drawBezier(withAlpha(crwRim, cfA * 0.85), 1.65 * s, fxC - 3.2 * s, fyC - cFl, fxC - 1.2 * s, fyC - 1.0 * s, fxC - 0.2 * s, fyC - 0.3 * s, fxC, fyC);
+    drawBezier(withAlpha(crwRim, cfA * 0.85), 1.65 * s, fxC, fyC, fxC + 0.2 * s, fyC - 0.3 * s, fxC + 1.2 * s, fyC - 1.0 * s, fxC + 3.2 * s, fyC - cFl);
+    drawBezier(withAlpha(crwCol, cfA), 0.95 * s, fxC - 3.2 * s, fyC - cFl, fxC - 1.2 * s, fyC - 1.0 * s, fxC - 0.2 * s, fyC - 0.3 * s, fxC, fyC);
+    drawBezier(withAlpha(crwCol, cfA), 0.95 * s, fxC, fyC, fxC + 0.2 * s, fyC - 0.3 * s, fxC + 1.2 * s, fyC - 1.0 * s, fxC + 3.2 * s, fyC - cFl);
+} else {
+    let cc = state.crowCycle;
+    // Phase 1 (0.14..0.28): gliding in from upper-right sky to land on the hat
+    if (cc >= 0.14 && cc < 0.28) {
+        let au = (cc - 0.14) / 0.14;
+        let easeA = 1.0 - (1.0 - au) * (1.0 - au);
+        let fxA = lerp(perchX + 58.0 * s, perchX, easeA);
+        let fyA = lerp(perchY - 36.0 * s, perchY, easeA) + sin(au * 3.14159) * -6.0 * s;
+        let aFl = sin(au * 28.0) * (1.0 - au * 0.5) * 2.5 * s;
+        let aAl = smoothstep(0.0, 0.18, au) * 245.0;
+        drawBezier(withAlpha(crwRim, aAl * 0.85), 1.65 * s, fxA - 3.2 * s, fyA - aFl, fxA - 1.2 * s, fyA - 1.0 * s, fxA - 0.2 * s, fyA - 0.3 * s, fxA, fyA);
+        drawBezier(withAlpha(crwRim, aAl * 0.85), 1.65 * s, fxA, fyA, fxA + 0.2 * s, fyA - 0.3 * s, fxA + 1.2 * s, fyA - 1.0 * s, fxA + 3.2 * s, fyA - aFl);
+        drawBezier(withAlpha(crwCol, aAl), 0.95 * s, fxA - 3.2 * s, fyA - aFl, fxA - 1.2 * s, fyA - 1.0 * s, fxA - 0.2 * s, fyA - 0.3 * s, fxA, fyA);
+        drawBezier(withAlpha(crwCol, aAl), 0.95 * s, fxA, fyA, fxA + 0.2 * s, fyA - 0.3 * s, fxA + 1.2 * s, fyA - 1.0 * s, fxA + 3.2 * s, fyA - aFl);
+    }
+    // Phase 2 (0.28..0.72): perched & busy on hat (looking around, pecking hat, tiny hop!)
+    if (cc >= 0.28 && cc < 0.72) {
+        let pu = (cc - 0.28) / 0.44;
+        let hopX = 0.0;
+        let hopY = 0.0;
+        if (pu > 0.58 && pu < 0.68) {
+            let hu = (pu - 0.58) / 0.10;
+            hopY = sin(hu * 3.14159) * 2.4 * s;
+            hopX = -sin(hu * 3.14159) * 1.1 * s;
+        }
+        let peckAmt = 0.0;
+        if (pu > 0.22 && pu < 0.38) {
+            peckAmt = abs(sin((pu - 0.22) / 0.16 * 6.28318));
+        }
+        if (pu > 0.76 && pu < 0.88) {
+            peckAmt = abs(sin((pu - 0.76) / 0.12 * 3.14159));
+        }
+        let lookDir = 1.0;
+        if (pu > 0.42 && pu < 0.56) { lookDir = -1.0; }
+        let cxC = perchX + hopX;
+        let cyC = perchY - hopY;
+        let headDip = peckAmt * 1.3 * s;
+        let headFwd = peckAmt * 0.7 * s;
+        // Body + tail feather + soft rim outline
+        drawLineCap(crwRim, 1.3 * s, cxC - lookDir * 1.2 * s, cyC - 0.3 * s, cxC - lookDir * 2.8 * s, cyC + 0.5 * s);
+        drawLineCap(crwCol, 0.85 * s, cxC - lookDir * 1.2 * s, cyC - 0.3 * s, cxC - lookDir * 2.8 * s, cyC + 0.5 * s);
+        fillEllipse(crwCol, cxC - 1.6 * s, cyC - 1.3 * s, 3.2 * s, 2.0 * s);
+        drawEllipse(crwRim, 0.45 * s, cxC - 1.6 * s, cyC - 1.3 * s, 3.2 * s, 2.0 * s);
+        // Cute bobbing/pecking head + bright eye dot + yellow beak
+        let hxC = cxC + lookDir * (0.75 * s + headFwd);
+        let hyC = cyC - 2.0 * s + headDip;
+        fillEllipse(crwCol, hxC - 0.85 * s, hyC - 0.8 * s, 1.7 * s, 1.6 * s);
+        drawEllipse(crwRim, 0.42 * s, hxC - 0.85 * s, hyC - 0.8 * s, 1.7 * s, 1.6 * s);
+        fillEllipse(rgb(248, 244, 232), hxC + lookDir * 0.25 * s - 0.2 * s, hyC - 0.35 * s, 0.45 * s, 0.45 * s);
+        fillPoly(rgb(242, 192, 74),
+            hxC + lookDir * 0.75 * s, hyC - 0.28 * s,
+            hxC + lookDir * 2.0 * s, hyC + headDip * 0.2,
+            hxC + lookDir * 0.75 * s, hyC + 0.38 * s);
+    }
+    // Phase 3 (0.72..0.88): takes off smoothly & flies away into sky
+    if (cc >= 0.72 && cc < 0.88) {
+        let fu = (cc - 0.72) / 0.16;
+        let fxL = perchX + fu * 58.0 * s;
+        let fyL = perchY - fu * 40.0 * s + sin(fu * 8.0) * 2.6 * s;
+        let lFl = sin(fu * 34.0) * 2.5 * s;
+        let lAl = smoothstep(1.0, 0.72, fu) * 245.0;
+        drawBezier(withAlpha(crwRim, lAl * 0.85), 1.65 * s, fxL - 3.2 * s, fyL - lFl, fxL - 1.2 * s, fyL - 1.0 * s, fxL - 0.2 * s, fyL - 0.3 * s, fxL, fyL);
+        drawBezier(withAlpha(crwRim, lAl * 0.85), 1.65 * s, fxL, fyL, fxL + 0.2 * s, fyL - 0.3 * s, fxL + 1.2 * s, fyL - 1.0 * s, fxL + 3.2 * s, fyL - lFl);
+        drawBezier(withAlpha(crwCol, lAl), 0.95 * s, fxL - 3.2 * s, fyL - lFl, fxL - 1.2 * s, fyL - 1.0 * s, fxL - 0.2 * s, fyL - 0.3 * s, fxL, fyL);
+        drawBezier(withAlpha(crwCol, lAl), 0.95 * s, fxL, fyL, fxL + 0.2 * s, fyL - 0.3 * s, fxL + 1.2 * s, fyL - 1.0 * s, fxL + 3.2 * s, fyL - lFl);
+    }
+}
+
+// === Rustic Wooden Grain Wagon parked on the right side of the wheat field ===
+let wgX = ox + W * 0.456;
+let wgY = by - 14.2 * s;
+// Long wooden hitch shafts angled slightly left toward field
+drawLineCap(woodD, 0.85 * s, wgX - 8.2 * s, wgY - 3.8 * s, wgX - 15.8 * s, wgY - 0.8 * s);
+// Golden harvested wheat mound heaped inside wagon bed
+fillEllipse(wheatHi, wgX - 8.2 * s, wgY - 12.6 * s, 16.4 * s, 7.6 * s);
+drawEllipse(inkSoft, 0.45 * s, wgX - 8.2 * s, wgY - 12.6 * s, 16.4 * s, 7.6 * s);
+// Slatted wooden wagon bed
+fillPoly(woodM, wgX - 9.2 * s, wgY - 9.6 * s, wgX + 9.2 * s, wgY - 9.6 * s, wgX + 8.0 * s, wgY - 4.0 * s, wgX - 8.0 * s, wgY - 4.0 * s);
+drawLine(woodD, 0.42 * s, wgX - 8.6 * s, wgY - 6.8 * s, wgX + 8.6 * s, wgY - 6.8 * s);
+drawLine(woodD, 0.38 * s, wgX - 3.2 * s, wgY - 9.6 * s, wgX - 3.2 * s, wgY - 4.0 * s);
+drawLine(woodD, 0.38 * s, wgX + 3.2 * s, wgY - 9.6 * s, wgX + 3.2 * s, wgY - 4.0 * s);
+drawPoly(ink, 0.55 * s, wgX - 9.2 * s, wgY - 9.6 * s, wgX + 9.2 * s, wgY - 9.6 * s, wgX + 8.0 * s, wgY - 4.0 * s, wgX - 8.0 * s, wgY - 4.0 * s);
+// Two spoked wooden wagon wheels
+for ww = 0, 1 {
+    let wlX = wgX + (ww * 2 - 1) * 5.2 * s;
+    let wlY = wgY - 3.0 * s;
+    fillEllipse(woodD, wlX - 3.4 * s, wlY - 3.4 * s, 6.8 * s, 6.8 * s);
+    fillEllipse(wheatMid, wlX - 2.3 * s, wlY - 2.3 * s, 4.6 * s, 4.6 * s);
+    drawLine(woodD, 0.42 * s, wlX - 2.8 * s, wlY, wlX + 2.8 * s, wlY);
+    drawLine(woodD, 0.42 * s, wlX, wlY - 2.8 * s, wlX, wlY + 2.8 * s);
+    drawEllipse(ink, 0.52 * s, wlX - 3.4 * s, wlY - 3.4 * s, 6.8 * s, 6.8 * s);
+}
+
+// Right gentle sloping grassy windmill hill (deep solid fill down to wy + 62*s!)
+pathBegin();
+pathMove(ox, by - 12 * s);
+pathBezier(ox + W * 0.24, by - 8 * s, ox + W * 0.42, by - 12 * s, ox + W * 0.56, by - 20 * s);
+pathBezier(ox + W * 0.72, by - 26 * s, ox + W * 0.86, by - 24 * s, ox + W, by - 20 * s);
+pathLine(ox + W, wy + 62 * s);
+pathLine(ox, wy + 62 * s);
+pathClose();
+pathFillGrad(grassL, grassD, ox, by - 26 * s, ox, by + 6 * s);
+if (snowy) {
+    pathBegin();
+    pathMove(ox, by - 12 * s);
+    pathBezier(ox + W * 0.24, by - 8 * s, ox + W * 0.42, by - 12 * s, ox + W * 0.56, by - 20 * s);
+    pathBezier(ox + W * 0.72, by - 26 * s, ox + W * 0.86, by - 24 * s, ox + W, by - 20 * s);
+    pathLine(ox + W, by - 6 * s);
+    pathLine(ox, by - 6 * s);
+    pathClose();
+    pathFill(rgba(238, 244, 252, 165));
+}
+drawBezier(inkSoft, 0.55 * s, ox, by - 12 * s, ox + W * 0.24, by - 8 * s, ox + W * 0.42, by - 12 * s, ox + W * 0.56, by - 20 * s);
+drawBezier(inkSoft, 0.55 * s, ox + W * 0.56, by - 20 * s, ox + W * 0.72, by - 26 * s, ox + W * 0.86, by - 24 * s, ox + W, by - 20 * s);
+
+// Winding cobblestone footpath curving from foreground up to windmill steps
+pathBegin();
+pathMove(ox + W * 0.455, by + 16 * s);
+pathBezier(ox + W * 0.54, by - 6 * s, ox + W * 0.61, by - 10 * s, ox + W * 0.66, by - 19.5 * s);
+pathLine(ox + W * 0.705, by - 19.5 * s);
+pathBezier(ox + W * 0.66, by - 10 * s, ox + W * 0.60, by - 5 * s, ox + W * 0.56, by + 16 * s);
+pathClose();
+pathFill(bc(rgb(208, 194, 164), rgb(214, 178, 138), rgb(88, 84, 90)));
+for cs = 0, 7 {
+    let ct = cs / 7.0;
+    let cxS = lerp(ox + W * 0.535, ox + W * 0.682, ct) + sin(ct * 3.14159) * 5.5 * s;
+    let cyS = lerp(by - 2.0 * s, by - 18.0 * s, ct);
+    fillEllipse(stoneL, cxS - 2.6 * s, cyS - 0.9 * s, 5.2 * s, 1.8 * s);
+    drawEllipse(inkSoft, 0.35 * s, cxS - 2.6 * s, cyS - 0.9 * s, 5.2 * s, 1.8 * s);
+}
+
+// =========================================================================
+// 2. Right Cozy Half-Timbered Cottage, Firewood Stack, Chimney & Golden Birch
+// =========================================================================
+let cotX = ox + W * 0.865;
+let cotY = by - 22.0 * s;
+
+// Soft curling chimney smoke plume + interactive smoke ring puff!
+let chX = cotX + 10.0 * s;
+let chY = cotY - 26.5 * s;
+for sp = 0, 4 {
+    let st = mod(state.smokePh * 0.24 + sp * 0.20, 1.0);
+    let sx = chX + st * 9.0 * s + sin(state.smokePh + sp * 1.9) * 2.4 * s;
+    let sy = chY - st * 22.0 * s;
+    let sr = (2.4 + st * 4.8) * s;
+    let sa = clamp(smoothstep(0.0, 0.18, st) * smoothstep(1.0, 0.62, st) * 140.0, 0.0, 150.0);
+    fillEllipse(rgba(238, 232, 224, sa), sx - sr, sy - sr * 0.72, sr * 2.0, sr * 1.44);
+}
+if (state.smokeRingU > 0.0) {
+    let ru = state.smokeRingU;
+    let rxR = (2.4 + ru * 6.5) * s;
+    let ryR = (1.1 + ru * 2.8) * s;
+    drawEllipse(rgba(244, 240, 234, (1.0 - ru) * 195), 1.1 * s, chX + ru * 5.0 * s - rxR, chY - 3.0 * s - ru * 18.0 * s - ryR, rxR * 2.0, ryR * 2.0);
+}
+
+// Slender white birch tree framing far right edge (clear of chimney smoke!)
+let bTrX = ox + W * 0.974;
+let bTrY = by - 21.0 * s;
+drawLineCap(ink, 2.8 * s, bTrX, bTrY, bTrX - 0.8 * s + treeSw * 0.35, bTrY - 36 * s);
+drawLineCap(bc(rgb(232, 226, 214), rgb(236, 206, 182), rgb(118, 114, 122)), 1.8 * s, bTrX, bTrY, bTrX - 0.8 * s + treeSw * 0.35, bTrY - 36 * s);
+for bl = 0, 5 {
+    drawLine(inkSoft, 0.4 * s, bTrX - 0.9 * s, bTrY - (6 + bl * 4.8) * s, bTrX + 0.5 * s, bTrY - (6 + bl * 4.8) * s);
+}
+drawFoliagePuff(bTrX - 3.5 * s + treeSw * 0.5, bTrY - 28 * s, 9.5 * s, 7.5 * s, birchYel, birchHi);
+drawFoliagePuff(bTrX + 2.8 * s + treeSw * 0.55, bTrY - 32 * s, 8.8 * s, 7.2 * s, birchYel, birchHi);
+drawFoliagePuff(bTrX - 0.5 * s + treeSw * 0.65, bTrY - 39 * s, 7.2 * s, 6.8 * s, birchYel, birchHi);
+
+// Cottage stone chimney with mortar course lines
+fillRect(stoneM, chX - 3.2 * s, chY, 6.4 * s, 10.5 * s);
+drawLine(stoneD, 0.38 * s, chX - 3.1 * s, chY + 3.4 * s, chX + 3.1 * s, chY + 3.4 * s);
+drawLine(stoneD, 0.38 * s, chX - 3.1 * s, chY + 6.8 * s, chX + 3.1 * s, chY + 6.8 * s);
+fillRect(stoneL, chX - 3.8 * s, chY - 1.2 * s, 7.6 * s, 2.0 * s);
+drawRect(ink, 0.6 * s, chX - 3.2 * s, chY, 6.4 * s, 10.5 * s);
+drawRect(ink, 0.55 * s, chX - 3.8 * s, chY - 1.2 * s, 7.6 * s, 2.0 * s);
+
+// Cottage plaster walls + oak half-timber framing
+fillRect(plasterD, cotX - 18 * s, cotY - 14.5 * s, 17 * s, 14.5 * s);
+fillRect(plasterL, cotX - 1 * s, cotY - 14.5 * s, 18 * s, 14.5 * s);
+drawRect(ink, 0.68 * s, cotX - 18 * s, cotY - 14.5 * s, 35 * s, 14.5 * s);
+fillPoly(plasterL, cotX - 19.2 * s, cotY - 14.5 * s, cotX - 9.5 * s, cotY - 26.0 * s, cotX + 0.5 * s, cotY - 14.5 * s);
+drawLine(woodD, 1.1 * s, cotX - 18 * s, cotY - 14.5 * s, cotX + 17 * s, cotY - 14.5 * s);
+drawLine(woodD, 1.0 * s, cotX - 1 * s, cotY - 14.5 * s, cotX - 1 * s, cotY);
+drawLine(woodD, 0.9 * s, cotX - 9.5 * s, cotY - 25.0 * s, cotX - 9.5 * s, cotY - 14.5 * s);
+drawLine(woodD, 0.8 * s, cotX - 14.2 * s, cotY - 14.5 * s, cotX - 9.5 * s, cotY - 20.5 * s);
+drawLine(woodD, 0.8 * s, cotX - 4.8 * s, cotY - 14.5 * s, cotX - 9.5 * s, cotY - 20.5 * s);
+// Cottage door + iron knob
+fillRect(woodM, cotX - 14.8 * s, cotY - 9.8 * s, 5.4 * s, 9.8 * s);
+drawRect(ink, 0.55 * s, cotX - 14.8 * s, cotY - 9.8 * s, 5.4 * s, 9.8 * s);
+fillEllipse(rgb(218, 178, 72), cotX - 10.6 * s, cotY - 5.2 * s, 0.9 * s, 0.9 * s);
+// Warm glowing cottage windows + wooden flower box
+fillGradEllipse(rgba(255, 200, 82, 76 * winA), rgba(255, 140, 32, 0), cotX + 3.0 * s, cotY - 12.8 * s, 14 * s, 11 * s);
+fillRect(winGlow, cotX - 7.8 * s, cotY - 9.2 * s, 4.4 * s, 4.8 * s);
+drawRect(ink, 0.5 * s, cotX - 7.8 * s, cotY - 9.2 * s, 4.4 * s, 4.8 * s);
+drawLine(woodD, 0.4 * s, cotX - 5.6 * s, cotY - 9.2 * s, cotX - 5.6 * s, cotY - 4.4 * s);
+fillRect(winGlow, cotX + 6.2 * s, cotY - 9.8 * s, 6.2 * s, 5.2 * s);
+drawRect(ink, 0.5 * s, cotX + 6.2 * s, cotY - 9.8 * s, 6.2 * s, 5.2 * s);
+drawLine(woodD, 0.4 * s, cotX + 9.3 * s, cotY - 9.8 * s, cotX + 9.3 * s, cotY - 4.6 * s);
+drawLine(woodD, 0.4 * s, cotX + 6.2 * s, cotY - 7.2 * s, cotX + 12.4 * s, cotY - 7.2 * s);
+fillRect(woodM, cotX + 5.6 * s, cotY - 4.6 * s, 7.4 * s, 1.8 * s);
+drawRect(ink, 0.4 * s, cotX + 5.6 * s, cotY - 4.6 * s, 7.4 * s, 1.8 * s);
+// Stacked cozy firewood logs beside right corner of cottage
+for lw = 0, 2 {
+    fillEllipse(woodL, cotX + 14.0 * s + lw * 1.9 * s, cotY - 2.2 * s, 2.0 * s, 2.0 * s);
+    drawEllipse(ink, 0.35 * s, cotX + 14.0 * s + lw * 1.9 * s, cotY - 2.2 * s, 2.0 * s, 2.0 * s);
+}
+fillEllipse(woodM, cotX + 15.0 * s, cotY - 3.8 * s, 2.0 * s, 2.0 * s);
+drawEllipse(ink, 0.35 * s, cotX + 15.0 * s, cotY - 3.8 * s, 2.0 * s, 2.0 * s);
+// Pitched shingled slate-blue roof
+fillPoly(roofTop, cotX - 9.5 * s, cotY - 26.8 * s, cotX + 11.5 * s, cotY - 26.8 * s, cotX + 19.5 * s, cotY - 14.0 * s, cotX + 0.5 * s, cotY - 14.0 * s);
+for rs = 1, 3 {
+    let ryS = lerp(cotY - 26.0 * s, cotY - 14.6 * s, rs / 4.0);
+    drawLine(roofDk, 0.45 * s, lerp(cotX - 9.5 * s, cotX + 0.5 * s, rs / 4.0), ryS, lerp(cotX + 11.5 * s, cotX + 19.5 * s, rs / 4.0), ryS);
+}
+drawPoly(ink, 0.72 * s, cotX - 9.5 * s, cotY - 26.8 * s, cotX + 11.5 * s, cotY - 26.8 * s, cotX + 19.5 * s, cotY - 14.0 * s, cotX + 0.5 * s, cotY - 14.0 * s);
+drawLineCap(roofDk, 1.8 * s, cotX - 20.2 * s, cotY - 14.0 * s, cotX - 9.5 * s, cotY - 26.8 * s);
+drawLineCap(roofDk, 1.8 * s, cotX - 9.5 * s, cotY - 26.8 * s, cotX + 1.0 * s, cotY - 14.0 * s);
+if (snowy) {
+    drawLineCap(rgba(244, 248, 255, 228), 1.8 * s, cotX - 9.0 * s, cotY - 26.8 * s, cotX + 11.2 * s, cotY - 26.8 * s);
+}
+
+// =========================================================================
+// 3. Hero European Windmill (masonry details, flour sacks, glowing lantern & 4 sails!)
+// =========================================================================
+let wmX = ox + W * 0.706;
+let wmY = by - 20.0 * s;
+
+// Low curved stone courtyard wall with staggered mortar lines
+fillGradRect(stoneM, stoneD, wmX - 25.5 * s, wmY - 4.2 * s, 51.0 * s, 6.2 * s);
+for ms = 0, 5 {
+    let mxS = wmX - 21.0 * s + ms * 8.2 * s;
+    drawLine(stoneD, 0.35 * s, mxS, wmY - 4.0 * s, mxS, wmY + 1.8 * s);
+}
+drawLine(stoneD, 0.35 * s, wmX - 25.0 * s, wmY - 1.2 * s, wmX + 25.0 * s, wmY - 1.2 * s);
+drawRect(ink, 0.65 * s, wmX - 25.5 * s, wmY - 4.2 * s, 51.0 * s, 6.2 * s);
+
+// Tapered cream plaster tower + subtle weathered plaster flecks
+pathBegin();
+pathMove(wmX - 15.2 * s, wmY);
+pathLine(wmX - 10.6 * s, wmY - 38.0 * s);
+pathLine(wmX + 10.6 * s, wmY - 38.0 * s);
+pathLine(wmX + 15.2 * s, wmY);
+pathClose();
+pathFillGrad(plasterL, plasterD, wmX - 10 * s, wmY - 22 * s, wmX + 14 * s, wmY - 22 * s);
+fillRect(withAlpha(stoneM, 70), wmX + 4.0 * s, wmY - 28.0 * s, 3.6 * s, 1.8 * s);
+fillRect(withAlpha(stoneM, 65), wmX - 7.8 * s, wmY - 18.2 * s, 3.2 * s, 1.5 * s);
+pathStroke(ink, 0.78 * s);
+
+// Lower carved cobblestone foundation course with block joints
+pathBegin();
+pathMove(wmX - 15.2 * s, wmY);
+pathLine(wmX - 13.8 * s, wmY - 10.5 * s);
+pathLine(wmX + 13.8 * s, wmY - 10.5 * s);
+pathLine(wmX + 15.2 * s, wmY);
+pathClose();
+pathFillGrad(stoneL, stoneD, wmX - 12 * s, wmY - 10 * s, wmX + 14 * s, wmY);
+drawLine(stoneD, 0.42 * s, wmX - 14.5 * s, wmY - 5.2 * s, wmX + 14.5 * s, wmY - 5.2 * s);
+drawLine(stoneD, 0.35 * s, wmX - 8.2 * s, wmY - 10.4 * s, wmX - 8.2 * s, wmY - 5.2 * s);
+drawLine(stoneD, 0.35 * s, wmX + 7.8 * s, wmY - 10.4 * s, wmX + 7.8 * s, wmY - 5.2 * s);
+pathStroke(ink, 0.7 * s);
+
+// Arched oak doorway + iron hinges + stacked flour sacks!
+fillRoundRect(woodM, wmX - 4.2 * s, wmY - 12.2 * s, 8.4 * s, 12.2 * s, 4.0 * s);
+drawRoundRect(ink, 0.65 * s, wmX - 4.2 * s, wmY - 12.2 * s, 8.4 * s, 12.2 * s, 4.0 * s);
+drawLine(woodD, 0.45 * s, wmX, wmY - 12.0 * s, wmX, wmY);
+fillEllipse(rgb(218, 178, 72), wmX + 1.8 * s, wmY - 5.8 * s, 1.0 * s, 1.0 * s);
+fillRect(stoneL, wmX - 5.8 * s, wmY - 0.8 * s, 11.6 * s, 2.0 * s);
+drawRect(ink, 0.55 * s, wmX - 5.8 * s, wmY - 0.8 * s, 11.6 * s, 2.0 * s);
+// Stacked burlap flour sacks beside steps
+fillEllipse(clothC, wmX - 11.6 * s, wmY - 4.8 * s, 4.2 * s, 4.8 * s);
+drawEllipse(ink, 0.48 * s, wmX - 11.6 * s, wmY - 4.8 * s, 4.2 * s, 4.8 * s);
+fillEllipse(clothD, wmX - 8.2 * s, wmY - 3.6 * s, 3.6 * s, 3.6 * s);
+drawEllipse(ink, 0.45 * s, wmX - 8.2 * s, wmY - 3.6 * s, 3.6 * s, 3.6 * s);
+
+// Warm glowing arched mullioned tower window + flour dust puff on click!
+fillGradEllipse(rgba(255, 198, 78, 96 * winA), rgba(255, 140, 28, 0), wmX - 10 * s, wmY - 34 * s, 20 * s, 16 * s);
+fillRoundRect(winGlow, wmX - 2.6 * s, wmY - 29.2 * s, 5.2 * s, 7.2 * s, 2.4 * s);
+drawRoundRect(ink, 0.58 * s, wmX - 2.6 * s, wmY - 29.2 * s, 5.2 * s, 7.2 * s, 2.4 * s);
+drawLine(woodD, 0.42 * s, wmX, wmY - 29.0 * s, wmX, wmY - 22.0 * s);
+drawLine(woodD, 0.42 * s, wmX - 2.5 * s, wmY - 25.4 * s, wmX + 2.5 * s, wmY - 25.4 * s);
+if (state.flourU > 0.0) {
+    let fu = state.flourU;
+    let fa = (1.0 - fu) * 195.0;
+    for fp = 0, 3 {
+        let fxP = wmX - fu * (4.0 + fp * 2.2) * s + sin(fp * 2.1 + fu * 5.0) * 2.5 * s;
+        let fyP = wmY - 25.0 * s - fu * (5.0 + fp * 1.8) * s;
+        let frP = (1.8 + fu * 2.8) * s;
+        fillEllipse(rgba(252, 248, 236, fa), fxP - frP, fyP - frP, frP * 2.0, frP * 1.8);
+    }
+}
+
+// Cozy wooden lantern post standing beside the windmill steps!
+let lpX = ox + W * 0.628;
+let lpY = by - 14.5 * s;
+drawLineCap(woodD, 1.3 * s, lpX, lpY, lpX, lpY - 11.2 * s);
+drawLineCap(woodD, 1.0 * s, lpX, lpY - 10.6 * s, lpX + 3.2 * s, lpY - 10.6 * s);
+let flkL = 0.88 + 0.14 * sin(time * 5.8);
+fillGradEllipse(rgba(255, 204, 86, 108 * winA * flkL), rgba(255, 132, 32, 0), lpX - 2.8 * s, lpY - 14.6 * s, 12 * s, 11 * s);
+fillRoundRect(winGlow, lpX + 2.0 * s, lpY - 10.0 * s, 2.2 * s, 2.8 * s, 0.5 * s);
+drawRoundRect(ink, 0.4 * s, lpX + 2.0 * s, lpY - 10.0 * s, 2.2 * s, 2.8 * s, 0.5 * s);
+
+// Rear tailpole brace protruding right
+drawLineCap(woodD, 1.3 * s, wmX + 8.5 * s, wmY - 40.5 * s, wmX + 20.5 * s, wmY - 42.0 * s);
+drawLineCap(woodD, 1.1 * s, wmX + 19.2 * s, wmY - 42.0 * s, wmX + 12.8 * s, wmY - 12.0 * s);
+
+// Shingled dark slate-blue dome cap
+pathBegin();
+pathMove(wmX - 11.4 * s, wmY - 37.8 * s);
+pathBezier(wmX - 11.0 * s, wmY - 50.2 * s, wmX - 4.0 * s, wmY - 53.5 * s, wmX, wmY - 53.5 * s);
+pathBezier(wmX + 4.0 * s, wmY - 53.5 * s, wmX + 11.0 * s, wmY - 50.2 * s, wmX + 11.4 * s, wmY - 37.8 * s);
+pathClose();
+pathFillGrad(roofTop, roofDk, wmX - 6 * s, wmY - 52 * s, wmX + 10 * s, wmY - 38 * s);
+for ds = 1, 3 {
+    let dyS = wmY - (38.0 + ds * 3.6) * s;
+    drawLine(roofDk, 0.45 * s, wmX - (10.8 - ds * 1.4) * s, dyS, wmX + (10.8 - ds * 1.4) * s, dyS);
+}
+if (snowy) {
+    drawBezier(rgba(244, 248, 255, 226), 1.6 * s, wmX - 8.2 * s, wmY - 48.2 * s, wmX - 3.6 * s, wmY - 53.4 * s, wmX + 3.6 * s, wmY - 53.4 * s, wmX + 8.2 * s, wmY - 48.2 * s);
+}
+pathBegin();
+pathMove(wmX - 11.4 * s, wmY - 37.8 * s);
+pathBezier(wmX - 11.0 * s, wmY - 50.2 * s, wmX - 4.0 * s, wmY - 53.5 * s, wmX, wmY - 53.5 * s);
+pathBezier(wmX + 4.0 * s, wmY - 53.5 * s, wmX + 11.0 * s, wmY - 50.2 * s, wmX + 11.4 * s, wmY - 37.8 * s);
+pathClose();
+pathStroke(ink, 0.78 * s);
+
+// 4 Smoothly Rotating Authentic Lattice Wooden Windmill Sails + Cream Cloth Blades!
+let hubX = wmX - 1.0 * s;
+let hubY = wmY - 44.8 * s;
+if (state.gust > 0.15) {
+    drawEllipse(rgba(255, 246, 220, 48 * state.gust), 0.9 * s, hubX - 33 * s, hubY - 33 * s, 66 * s, 66 * s);
+}
+for bl = 0, 3 {
+    let ang = state.sailAng + bl * 1.570796;
+    let dx = cos(ang);
+    let dy = sin(ang);
+    let nx = -dy;
+    let ny = dx;
+    let len = 34.0 * s;
+    let sStart = 8.2 * s;
+    let bw = 5.4 * s;
+    fillPoly(clothC,
+        hubX + dx * sStart + nx * 0.6 * s, hubY + dy * sStart + ny * 0.6 * s,
+        hubX + dx * len + nx * 0.6 * s, hubY + dy * len + ny * 0.6 * s,
+        hubX + dx * len + nx * (bw + 0.6 * s), hubY + dy * len + ny * (bw + 0.6 * s),
+        hubX + dx * sStart + nx * (bw + 0.6 * s), hubY + dy * sStart + ny * (bw + 0.6 * s));
+    drawLine(clothD, 0.4 * s,
+        hubX + dx * sStart + nx * (bw * 0.55 + 0.6 * s), hubY + dy * sStart + ny * (bw * 0.55 + 0.6 * s),
+        hubX + dx * len + nx * (bw * 0.55 + 0.6 * s), hubY + dy * len + ny * (bw * 0.55 + 0.6 * s));
+    drawPoly(ink, 0.50 * s,
+        hubX + dx * sStart + nx * 0.6 * s, hubY + dy * sStart + ny * 0.6 * s,
+        hubX + dx * len + nx * 0.6 * s, hubY + dy * len + ny * 0.6 * s,
+        hubX + dx * len + nx * (bw + 0.6 * s), hubY + dy * len + ny * (bw + 0.6 * s),
+        hubX + dx * sStart + nx * (bw + 0.6 * s), hubY + dy * sStart + ny * (bw + 0.6 * s));
+    let lx0 = hubX + dx * sStart - nx * 4.2 * s;
+    let ly0 = hubY + dy * sStart - ny * 4.2 * s;
+    let lx1 = hubX + dx * len - nx * 4.2 * s;
+    let ly1 = hubY + dy * len - ny * 4.2 * s;
+    drawLine(woodD, 0.55 * s, lx0, ly0, lx1, ly1);
+    for rg = 0, 5 {
+        let rt = lerp(sStart, len, rg / 5.0);
+        drawLine(woodD, 0.45 * s, hubX + dx * rt - nx * 4.2 * s, hubY + dy * rt - ny * 4.2 * s, hubX + dx * rt + nx * 0.8 * s, hubY + dy * rt + ny * 0.8 * s);
+    }
+    drawLineCap(ink, 2.2 * s, hubX, hubY, hubX + dx * (len + 1.0 * s), hubY + dy * (len + 1.0 * s));
+    drawLineCap(woodL, 1.3 * s, hubX, hubY, hubX + dx * (len + 1.0 * s), hubY + dy * (len + 1.0 * s));
+}
+fillEllipse(woodD, hubX - 3.6 * s, hubY - 3.6 * s, 7.2 * s, 7.2 * s);
+fillEllipse(woodL, hubX - 2.2 * s, hubY - 2.2 * s, 4.4 * s, 4.4 * s);
+drawEllipse(ink, 0.65 * s, hubX - 3.6 * s, hubY - 3.6 * s, 7.2 * s, 7.2 * s);
+
+// =========================================================================
+// 4. Left Split-Rail Fence, Autumn Maple Tree, Wheelbarrow, Pumpkins & Grass
+// =========================================================================
+for fp = 0, 3 {
+    let fpx = ox + W * (0.015 + fp * 0.068);
+    fillRect(woodD, fpx, by - 16.5 * s, 2.2 * s, 10.5 * s);
+    drawRect(ink, 0.48 * s, fpx, by - 16.5 * s, 2.2 * s, 10.5 * s);
+}
+drawLineCap(woodM, 1.6 * s, ox, by - 14.5 * s, ox + W * 0.23, by - 12.2 * s);
+drawLineCap(woodM, 1.6 * s, ox, by - 10.6 * s, ox + W * 0.23, by - 8.4 * s);
+
+let mtX = ox + W * 0.066;
+let mtY = by - 8.5 * s;
+pathBegin();
+pathMove(mtX - 6.0 * s, mtY);
+pathBezier(mtX - 3.4 * s, mtY - 12 * s, mtX - 3.6 * s, mtY - 24 * s, mtX - 4.2 * s + treeSw * 0.4, mtY - 34 * s);
+pathLine(mtX + 2.8 * s + treeSw * 0.4, mtY - 34 * s);
+pathBezier(mtX + 2.6 * s, mtY - 22 * s, mtX + 3.2 * s, mtY - 12 * s, mtX + 6.4 * s, mtY);
+pathClose();
+pathFillGrad(barkC, barkD, mtX - 4 * s, mtY - 18 * s, mtX + 5 * s, mtY - 18 * s);
+pathStroke(ink, 0.72 * s);
+drawLineCap(barkC, 2.4 * s, mtX + treeSw * 0.3, mtY - 30 * s, mtX - 11 * s + treeSw * 0.6, mtY - 40 * s);
+drawLineCap(barkC, 2.2 * s, mtX + treeSw * 0.3, mtY - 29 * s, mtX + 12 * s + treeSw * 0.6, mtY - 38 * s);
+drawFoliagePuff(mtX - 10 * s + treeSw * 0.55, mtY - 38 * s, 12.5 * s, 9.8 * s, mapRed, mapOrg);
+drawFoliagePuff(mtX + 12 * s + treeSw * 0.60, mtY - 35 * s, 11.8 * s, 9.2 * s, mapOrg, mapGold);
+drawFoliagePuff(mtX - 2 * s + treeSw * 0.72, mtY - 47 * s, 13.5 * s, 10.6 * s, mapOrg, mapGold);
+drawFoliagePuff(mtX + 8 * s + treeSw * 0.75, mtY - 45 * s, 10.2 * s, 8.2 * s, mapRed, mapOrg);
+drawFoliagePuff(mtX - 12 * s + treeSw * 0.70, mtY - 48 * s, 10.0 * s, 8.0 * s, mapOrg, mapGold);
+
+// Wooden wheelbarrow carrying 2 tiny pumpkins by the left meadow!
+let wbX = ox + W * 0.255;
+let wbY = by - 5.2 * s;
+drawLineCap(woodD, 0.9 * s, wbX - 6.0 * s, wbY - 4.0 * s, wbX + 4.8 * s, wbY - 2.2 * s);
+drawLineCap(woodD, 0.9 * s, wbX - 2.2 * s, wbY - 2.4 * s, wbX - 2.4 * s, wbY);
+fillEllipse(woodD, wbX + 3.2 * s, wbY - 3.6 * s, 3.6 * s, 3.6 * s);
+drawEllipse(ink, 0.45 * s, wbX + 3.2 * s, wbY - 3.6 * s, 3.6 * s, 3.6 * s);
+drawPumpkin(wbX - 1.2 * s, wbY - 5.6 * s, 2.0 * s, 1.4 * s);
+drawPumpkin(wbX + 1.4 * s, wbY - 5.6 * s, 1.8 * s, 1.3 * s);
+fillPoly(woodM, wbX - 4.2 * s, wbY - 5.4 * s, wbX + 3.8 * s, wbY - 5.4 * s, wbX + 2.8 * s, wbY - 2.4 * s, wbX - 2.8 * s, wbY - 2.4 * s);
+drawPoly(ink, 0.5 * s, wbX - 4.2 * s, wbY - 5.4 * s, wbX + 3.8 * s, wbY - 5.4 * s, wbX + 2.8 * s, wbY - 2.4 * s, wbX - 2.8 * s, wbY - 2.4 * s);
+
+drawPumpkin(ox + W * 0.095, by - 4.0 * s, 4.4 * s, 3.2 * s);
+drawPumpkin(ox + W * 0.125, by - 6.0 * s, 5.2 * s, 3.8 * s);
+drawPumpkin(ox + W * 0.156, by - 4.4 * s, 3.9 * s, 2.9 * s);
+drawRock(ox + W * 0.215, by - 4.0 * s, 6.8 * s, 3.6 * s);
+drawRock(ox + W * 0.878, by - 4.0 * s, 7.6 * s, 3.8 * s);
+drawFoliagePuff(ox + W * 0.945, by - 8.5 * s, 9.5 * s, 6.2 * s, mapRed, mapOrg);
+
+// Crisp foreground grass tufts
+drawGrassTuft(ox + W * 0.04, by - 2.5 * s);
+drawGrassTuft(ox + W * 0.30, by - 4.0 * s);
+drawGrassTuft(ox + W * 0.42, by - 3.6 * s);
+drawGrassTuft(ox + W * 0.65, by - 4.8 * s);
+drawGrassTuft(ox + W * 0.82, by - 4.2 * s);
+
+// =========================================================================
+// 5. Outlined People, Flour Delivery Crate & Cute Autumn Yard Pup!
+// =========================================================================
+// Tiny floating heart helper (used when petting/calling the yard pup!)
+fn drawHeart(hx, hy, hs, ha) {
+    let hc = rgba(236, 92, 108, ha);
+    fillEllipse(hc, hx - hs, hy - hs * 0.7, hs * 1.15, hs * 1.1);
+    fillEllipse(hc, hx - hs * 0.15, hy - hs * 0.7, hs * 1.15, hs * 1.1);
+    fillPoly(hc, hx - hs * 0.95, hy + hs * 0.05, hx + hs * 0.95, hy + hs * 0.05, hx, hy + hs * 1.25);
+}
+
+// Wooden flour delivery crate right next to the miller's bottom stop (arm's reach!)
+let crX = ox + W * 0.496;
+let crY = by - 2.8 * s;
+fillEllipse(rgba(18, 14, 12, 65), crX - 5.4 * s, crY - 0.8 * s, 10.8 * s, 2.2 * s);
+fillRect(woodL, crX - 4.8 * s, crY - 3.6 * s, 9.6 * s, 3.6 * s);
+drawLine(woodD, 0.35 * s, crX - 4.6 * s, crY - 1.8 * s, crX + 4.6 * s, crY - 1.8 * s);
+drawLine(woodD, 0.35 * s, crX - 2.0 * s, crY - 3.6 * s, crX - 2.0 * s, crY);
+drawLine(woodD, 0.35 * s, crX + 2.0 * s, crY - 3.6 * s, crX + 2.0 * s, crY);
+drawRect(ink, 0.48 * s, crX - 4.8 * s, crY - 3.6 * s, 9.6 * s, 3.6 * s);
+// Stacked burlap flour sacks delivered from the windmill!
+fillEllipse(clothC, crX - 3.6 * s, crY - 6.8 * s, 3.8 * s, 3.8 * s);
+drawEllipse(ink, 0.42 * s, crX - 3.6 * s, crY - 6.8 * s, 3.8 * s, 3.8 * s);
+if (state.crateSacks > 1.5) {
+    fillEllipse(clothD, crX - 0.2 * s, crY - 6.6 * s, 3.8 * s, 3.6 * s);
+    drawEllipse(ink, 0.42 * s, crX - 0.2 * s, crY - 6.6 * s, 3.8 * s, 3.6 * s);
+}
+
+fn drawPersonBase(px, py, shirtC, pantsC, hatC, dirP, walkPh, carrySack, armLift, showLantern, lanternSwing, bendAmt, bobExtra) {
+    let legSw = sin(walkPh) * 1.6 * s;
+    let bob = abs(sin(walkPh)) * 0.45 * s + bobExtra;
+    let pInk = rgba(24, 18, 18, 240);
+    let leanX = dirP * bendAmt * 1.4 * s;
+    let leanY = bendAmt * 1.6 * s;
+    fillEllipse(rgba(18, 14, 12, 72), px - 3.0 * s, py - 0.7 * s, 6.0 * s, 1.5 * s);
+    drawLineCap(pInk, 2.0 * s, px - 0.9 * s, py - 4.6 * s - bob, px - 0.9 * s + legSw, py - 0.2 * s);
+    drawLineCap(pantsC, 1.2 * s, px - 0.9 * s, py - 4.6 * s - bob, px - 0.9 * s + legSw, py - 0.2 * s);
+    drawLineCap(pInk, 2.0 * s, px + 0.9 * s, py - 4.6 * s - bob, px + 0.9 * s - legSw, py - 0.2 * s);
+    drawLineCap(pantsC, 1.2 * s, px + 0.9 * s, py - 4.6 * s - bob, px + 0.9 * s - legSw, py - 0.2 * s);
+    if (carrySack > 0.5) {
+        fillEllipse(clothC, px + leanX - dirP * 3.1 * s - 1.8 * s, py - 10.6 * s - bob + leanY, 3.6 * s, 4.4 * s);
+        drawEllipse(pInk, 0.48 * s, px + leanX - dirP * 3.1 * s - 1.8 * s, py - 10.6 * s - bob + leanY, 3.6 * s, 4.4 * s);
+    }
+    fillRoundRect(shirtC, px + leanX - 2.1 * s, py - 9.4 * s - bob + leanY, 4.2 * s, 5.2 * s, 1.2 * s);
+    drawRoundRect(pInk, 0.55 * s, px + leanX - 2.1 * s, py - 9.4 * s - bob + leanY, 4.2 * s, 5.2 * s, 1.2 * s);
+    let ax0 = px + leanX + dirP * 1.6 * s;
+    let ay0 = py - 8.4 * s - bob + leanY;
+    let ax1 = px + leanX + dirP * 3.0 * s;
+    let ay1 = py - 5.4 * s - bob + leanY - armLift;
+    drawLineCap(pInk, 1.5 * s, ax0, ay0, ax1, ay1);
+    drawLineCap(shirtC, 0.85 * s, ax0, ay0, ax1, ay1);
+    if (showLantern > 0.5 && nMix > 0.35) {
+        let lxP = ax1 + lanternSwing * 0.9 * s;
+        let lyP = ay1 + 0.4 * s;
+        fillGradEllipse(rgba(255, 204, 86, 118 * nMix), rgba(255, 132, 32, 0), lxP - 6 * s, lyP - 6 * s, 12 * s, 12 * s);
+        fillRoundRect(rgb(255, 232, 142), lxP - 0.9 * s, lyP - 1.1 * s, 1.8 * s, 2.2 * s, 0.4 * s);
+        drawRoundRect(pInk, 0.35 * s, lxP - 0.9 * s, lyP - 1.1 * s, 1.8 * s, 2.2 * s, 0.4 * s);
+    }
+    fillEllipse(rgb(246, 214, 182), px + leanX - 1.9 * s, py - 12.8 * s - bob + leanY, 3.8 * s, 3.6 * s);
+    drawEllipse(pInk, 0.52 * s, px + leanX - 1.9 * s, py - 12.8 * s - bob + leanY, 3.8 * s, 3.6 * s);
+    fillEllipse(hatC, px + leanX - 2.9 * s, py - 13.4 * s - bob + leanY, 5.8 * s, 1.8 * s);
+    fillRoundRect(hatC, px + leanX - 1.7 * s, py - 14.4 * s - bob + leanY, 3.4 * s, 1.6 * s, 0.7 * s);
+    drawEllipse(pInk, 0.42 * s, px + leanX - 2.9 * s, py - 13.4 * s - bob + leanY, 5.8 * s, 1.8 * s);
+}
+
+// Person 1: Miller (Windmill -> Delivery Crate loop, aligned squarely on stepping stones!)
+if (state.millerWaveU <= 0.0001) {
+    if (state.milPause > 0.0) {
+        state.milPause = max(0.0, state.milPause - dt);
+        if (state.milPause <= 0.0) {
+            if (state.milX <= 0.538) { state.crateSacks = 2.0; }
+            if (state.milX >= 0.676) { state.crateSacks = 1.0; }
+        }
+    } else {
+        state.milX = state.milX + state.milDir * dt * 0.017;
+        state.milPh = mod(state.milPh + dt * 6.4, 628.3185);
+        // Arrived at delivery crate (bottom of path): set down flour sack, head back up empty!
+        if (state.milX <= 0.535) {
+            state.milX = 0.535;
+            state.milDir = 1.0;
+            state.milCarry = 0.0;
+            state.crateSacks = 2.0;
+            state.milPause = 2.0;
+        }
+        // Arrived at windmill door (top of path): pick up fresh flour sack, head down!
+        if (state.milX >= 0.680) {
+            state.milX = 0.680;
+            state.milDir = -1.0;
+            state.milCarry = 1.0;
+            state.milPause = 2.0;
+        }
+    }
+}
+let milT = clamp((state.milX - 0.535) / 0.145, 0.0, 1.0);
+let milY = lerp(by - 2.4 * s, by - 17.6 * s, milT);
+let milPX = lerp(ox + W * 0.535, ox + W * 0.680, milT) + sin(milT * 3.14159) * 5.5 * s;
+let milLift = sin(state.millerWaveU * 3.14159) * 3.8 * s;
+if (nMix > 0.35) { milLift = max(milLift, 1.6 * s); }
+let milBend = 0.0;
+if (state.milPause > 0.5 && state.milPause < 1.6) { milBend = 0.45; }
+let milFaceDir = state.milDir;
+if (state.milPause > 0.0 && state.milX <= 0.538) { milFaceDir = -1.0; }
+let milWalkPh = state.milPh;
+if (state.milPause > 0.0 || state.millerWaveU > 0.0) { milWalkPh = 0.0; }
+drawPersonBase(milPX, milY, bc(rgb(138, 152, 86), rgb(156, 134, 72), rgb(82, 92, 62)), woodD, clothD, milFaceDir, milWalkPh, state.milCarry, milLift, 1.0, sin(state.milPh * 0.8), milBend, 0.0);
+// Tiny flour puff drifting off miller's sack on click!
+if (state.millerWaveU > 0.0 && state.milCarry > 0.5) {
+    let mfu = state.millerWaveU;
+    let mfa = (1.0 - mfu) * 185.0;
+    fillEllipse(rgba(252, 248, 236, mfa), milPX - state.milDir * 3.6 * s - mfu * 3.0 * s, milY - 11.2 * s - mfu * 6.5 * s, (2.2 + mfu * 2.4) * s, (1.8 + mfu * 2.0) * s);
+}
+
+// Person 2: Pumpkin Gatherer (day: lifts tiny pumpkin into wheelbarrow; click: holds up pumpkin; night: jack-o'-lantern + lantern)
+let gX = ox + W * 0.194;
+let gY = by - 4.8 * s;
+let gCyc = mod(state.actPh * 0.42, 1.0);
+let gBend = 0.0;
+let gArmLift = 0.0;
+let gHoldPump = 0.0;
+let gBob = 0.0;
+let gPxOff = 0.0;
+let gPyOff = 0.0;
+if (state.gatherActU > 0.0) {
+    let gu = state.gatherActU;
+    gArmLift = sin(gu * 3.14159) * 5.2 * s;
+    gBob = abs(sin(gu * 9.42)) * 0.7 * s;
+    gHoldPump = 1.0;
+    gPxOff = 2.4 * s;
+    gPyOff = -11.4 * s - gArmLift * 0.6;
+} else {
+    if (nMix <= 0.35) {
+        if (gCyc < 0.30) {
+            gBend = sin(gCyc / 0.30 * 3.14159) * 0.65;
+            gArmLift = 0.0;
+        }
+        if (gCyc >= 0.30 && gCyc < 0.70) {
+            let lu = (gCyc - 0.30) / 0.40;
+            gHoldPump = 1.0;
+            gArmLift = sin(lu * 3.14159) * 2.6 * s;
+            gPxOff = 3.2 * s;
+            gPyOff = -5.6 * s - gArmLift;
+        }
+    }
+}
+drawPersonBase(gX, gY, bc(rgb(198, 78, 56), rgb(212, 72, 48), rgb(118, 52, 48)), bc(rgb(64, 82, 108), rgb(62, 68, 92), rgb(38, 46, 68)), bc(rgb(96, 66, 48), rgb(104, 58, 42), rgb(52, 38, 34)), 1.0, 0.0, 0.0, gArmLift, 1.0, sin(time * 2.2) * 0.4, gBend, gBob);
+if (gHoldPump > 0.5) {
+    drawPumpkin(gX + gPxOff, gY + gPyOff, 1.9 * s, 1.4 * s);
+}
+// Cozy glowing carved jack-o'-lantern face on the rightmost pumpkin at night!
+if (nMix > 0.35) {
+    let jlX = ox + W * 0.156;
+    let jlY = by - 4.4 * s;
+    fillGradEllipse(rgba(255, 168, 52, 86 * nMix), rgba(255, 112, 16, 0), jlX - 6.5 * s, jlY - 5.2 * s, 13 * s, 10 * s);
+    fillEllipse(rgb(255, 212, 88), jlX - 1.2 * s, jlY - 1.3 * s, 0.85 * s, 0.7 * s);
+    fillEllipse(rgb(255, 212, 88), jlX + 0.35 * s, jlY - 1.3 * s, 0.85 * s, 0.7 * s);
+    fillRect(rgb(255, 204, 72), jlX - 1.15 * s, jlY - 0.25 * s, 2.3 * s, 0.55 * s);
+}
+
+// Person 3: Cottage Resident (day: sweeps stoop with broom / pets dog with heart; night: holds steaming mug!)
+let rX = ox + W * 0.788;
+let rY = by - 19.2 * s;
+let rNearDog = abs(state.pupX - 0.788) < 0.032;
+let rCyc = mod(state.actPh * 0.36 + 0.3, 1.0);
+let rBend = 0.0;
+let rArmLift = 0.0;
+let rShowHeart = 0.0;
+let rHeartU = 0.0;
+if (state.residentActU > 0.0) {
+    rArmLift = sin(state.residentActU * 3.14159) * 3.8 * s;
+    rShowHeart = 1.0;
+    rHeartU = state.residentActU;
+} else {
+    if (nMix <= 0.35 && rNearDog) {
+        rBend = 0.50;
+        rShowHeart = 1.0;
+        rHeartU = mod(time * 0.7, 1.0);
+    }
+}
+drawPersonBase(rX, rY, bc(rgb(72, 128, 138), rgb(82, 118, 126), rgb(44, 78, 92)), woodD, bc(rgb(212, 168, 92), rgb(224, 152, 78), rgb(124, 96, 62)), -1.0, 0.0, 0.0, rArmLift, 0.0, 0.0, rBend, 0.0);
+if (nMix <= 0.35 && !rNearDog && state.residentActU <= 0.0001) {
+    // Sweeping autumn leaves with rustic wooden broom!
+    let brSw = sin(time * 4.2) * 2.2 * s;
+    drawLineCap(woodD, 0.65 * s, rX - 1.4 * s, rY - 8.2 * s, rX - 4.2 * s + brSw, rY - 0.6 * s);
+    fillPoly(clothD, rX - 5.2 * s + brSw, rY - 2.0 * s, rX - 3.2 * s + brSw, rY - 2.0 * s, rX - 2.4 * s + brSw, rY - 0.1 * s, rX - 6.0 * s + brSw, rY - 0.1 * s);
+    if (rCyc > 0.35 && rCyc < 0.85) {
+        let lpU = mod(time * 1.1, 1.0);
+        drawLeaf(rX - 4.6 * s - lpU * 3.8 * s, rY - 0.8 * s - sin(lpU * 3.14159) * 1.8 * s, 0.9 * s, lpU * 4.0, withAlpha(mapOrg, (1.0 - lpU) * 210));
+    }
+}
+if (nMix > 0.35) {
+    // Cozy steaming mug at night!
+    let mgX = rX - 3.1 * s;
+    let mgY = rY - 5.6 * s;
+    fillRoundRect(clothC, mgX - 0.9 * s, mgY - 1.1 * s, 1.8 * s, 2.0 * s, 0.3 * s);
+    drawRoundRect(ink, 0.32 * s, mgX - 0.9 * s, mgY - 1.1 * s, 1.8 * s, 2.0 * s, 0.3 * s);
+    let smU = mod(time * 0.55, 1.0);
+    let smA = smoothstep(0.0, 0.2, smU) * smoothstep(1.0, 0.5, smU) * 145.0;
+    fillEllipse(rgba(244, 240, 236, smA), mgX - 0.6 * s + sin(smU * 6.0) * 0.8 * s, mgY - 2.0 * s - smU * 4.2 * s, 1.2 * s, 1.2 * s);
+}
+if (rShowHeart > 0.5) {
+    let ha = smoothstep(0.0, 0.15, rHeartU) * smoothstep(1.0, 0.65, rHeartU) * 235.0;
+    drawHeart(rX - 1.6 * s, rY - 14.5 * s - rHeartU * 5.2 * s, 1.15 * s, ha);
+}
+
+// Cute golden cottage pup (trots happily by day; curls up peacefully beside cottage at night!)
+if (nMix > 0.60) {
+    let sleepX = ox + W * 0.816;
+    let sleepY = by - 17.0 * s;
+    fillEllipse(bc(rgb(228, 168, 92), rgb(238, 160, 78), rgb(134, 98, 62)), sleepX - 2.9 * s, sleepY - 2.2 * s, 5.8 * s, 2.4 * s);
+    drawEllipse(ink, 0.45 * s, sleepX - 2.9 * s, sleepY - 2.2 * s, 5.8 * s, 2.4 * s);
+    fillEllipse(bc(rgb(238, 178, 102), rgb(246, 168, 86), rgb(144, 106, 68)), sleepX - 2.4 * s, sleepY - 3.0 * s, 2.8 * s, 2.2 * s);
+    drawEllipse(ink, 0.42 * s, sleepX - 2.4 * s, sleepY - 3.0 * s, 2.8 * s, 2.2 * s);
+} else {
+    state.pupX = state.pupX + state.pupDir * dt * 0.018;
+    let wagMul = 1.4;
+    if (rNearDog || state.residentActU > 0.0) { wagMul = 3.2; }
+    state.pupPh = mod(state.pupPh + dt * 9.0, 628.3185);
+    if (state.pupX <= 0.735) { state.pupX = 0.735; state.pupDir = 1.0; }
+    if (state.pupX >= 0.845) { state.pupX = 0.845; state.pupDir = -1.0; }
+    let pupX = ox + W * state.pupX;
+    let pupHop = sin(state.pupHopU * 3.14159) * 3.8 * s;
+    let pupY = by - 16.5 * s - pupHop - abs(sin(state.pupPh)) * 0.4 * s;
+    let pd = state.pupDir;
+    let pTail = sin(state.pupPh * wagMul) * 1.6 * s;
+    drawLineCap(bc(rgb(212, 152, 82), rgb(224, 146, 72), rgb(124, 88, 56)), 1.0 * s, pupX - pd * 2.4 * s, pupY - 2.6 * s, pupX - pd * 4.4 * s, pupY - 4.4 * s + pTail * 0.4);
+    fillEllipse(bc(rgb(228, 168, 92), rgb(238, 160, 78), rgb(134, 98, 62)), pupX - 2.8 * s, pupY - 3.6 * s, 5.6 * s, 2.8 * s);
+    drawEllipse(ink, 0.45 * s, pupX - 2.8 * s, pupY - 3.6 * s, 5.6 * s, 2.8 * s);
+    fillEllipse(bc(rgb(238, 178, 102), rgb(246, 168, 86), rgb(144, 106, 68)), pupX + pd * 2.2 * s - 1.6 * s, pupY - 5.2 * s, 3.2 * s, 2.8 * s);
+    drawEllipse(ink, 0.45 * s, pupX + pd * 2.2 * s - 1.6 * s, pupY - 5.2 * s, 3.2 * s, 2.8 * s);
+    drawLineCap(ink, 1.0 * s, pupX - 1.4 * s, pupY - 1.4 * s, pupX - 1.4 * s + sin(state.pupPh) * 0.9 * s, pupY);
+    drawLineCap(ink, 1.0 * s, pupX + 1.4 * s, pupY - 1.4 * s, pupX + 1.4 * s - sin(state.pupPh) * 0.9 * s, pupY);
+}
+
+// =========================================================================
+// 6. Startled Wheat-Field Bird Flock (interactive burst!)
+// =========================================================================
+if (state.flockU > 0.0) {
+    let flu = state.flockU;
+    let fCol = bc(rgba(62, 48, 42, 220), rgba(78, 46, 42, 230), rgba(180, 186, 204, 180));
+    for fb = 0, 3 {
+        let bxF = ox + W * (0.36 + fb * 0.03) + flu * (52.0 + fb * 18.0) * s;
+        let byF = by - (18.0 + fb * 3.5) * s - flu * (48.0 + fb * 8.0) * s + sin(flu * 12.0 + fb) * 3.0 * s;
+        let flp = sin(flu * 28.0 + fb * 1.4) * 2.2 * s;
+        let fA = smoothstep(0.0, 0.08, flu) * smoothstep(1.0, 0.72, flu);
+        drawBezier(withAlpha(fCol, 220 * fA), 0.75 * s, bxF - 2.6 * s, byF - flp, bxF - 1.0 * s, byF - 0.8 * s, bxF - 0.2 * s, byF - 0.3 * s, bxF, byF);
+        drawBezier(withAlpha(fCol, 220 * fA), 0.75 * s, bxF, byF, bxF + 0.2 * s, byF - 0.3 * s, bxF + 1.0 * s, byF - 0.8 * s, bxF + 2.6 * s, byF - flp);
+    }
+}
+
+// =========================================================================
+// 7. Drifting Autumn Maple Leaves (continuous wrap + uninterruptible burst!)
+// =========================================================================
+let pSpanX = W + 24 * s;
+let pSpanY = 82 * s;
+for lf = 0, 13 {
+    let lx = ox - 12 * s + mod(W * (0.04 + mod(lf * 0.173, 0.92)) + state.leafPh * (2.6 + mod(lf, 4) * 0.9) * s + sin(state.leafPh * 0.8 + lf * 2.1) * 6.0 * s, pSpanX);
+    let lyU = mod(state.leafPh * (1.9 + mod(lf, 3) * 0.8) * s + lf * 11.4 * s, pSpanY);
+    let ly = by - 78 * s + lyU;
+    let env = smoothstep(0.0, 8.0 * s, lyU) * smoothstep(pSpanY, pSpanY - 10.0 * s, lyU);
+    let lCol = mapOrg;
+    if (lf % 3 == 0) { lCol = mapRed; }
+    if (lf % 3 == 1) { lCol = mapGold; }
+    drawLeaf(lx, ly, (1.4 + mod(lf, 3) * 0.3) * s, state.leafPh * 0.9 + lf * 1.4, withAlpha(lCol, 225 * env));
+}
+if (state.leafBurstU > 0.0) {
+    let bu = state.leafBurstU;
+    for blf = 0, 13 {
+        let bs = state.leafBurstSeed + blf * 9.31;
+        let h0 = mod(abs(sin(bs * 127.1) * 43758.5), 1.0);
+        let h1 = mod(abs(sin(bs * 269.5) * 43758.5), 1.0);
+        let bxL = ox + W * (0.04 + h0 * 0.18 + bu * (0.56 + h1 * 0.38)) + sin(bu * 7.5 + blf) * 5.5 * s;
+        let byL = by - (44 + h1 * 34) * s + bu * (28 + h0 * 26) * s;
+        let ba = smoothstep(0.0, 0.10, bu) * smoothstep(1.0, 0.72, bu) * 238.0;
+        let bCol = mapOrg;
+        if (blf % 3 == 0) { bCol = mapRed; }
+        if (blf % 3 == 1) { bCol = mapGold; }
+        drawLeaf(bxL, byL, (1.45 + h0 * 0.65) * s, bu * 6.5 + blf, withAlpha(bCol, ba));
+    }
+}
+
+// Night fireflies near the wheat field & cottage
+if (nMix > 0.35 && !wet && !snowy) {
+    let ffVis = clamp((nMix - 0.35) * 1.6, 0.0, 1.0);
+    for ff = 0, 5 {
+        let fxB = ox + W * (0.14 + ff * 0.14) + sin(state.ffPh * 0.7 + ff * 1.8) * 8 * s;
+        let fyB = by - (12 + (ff % 3) * 10) * s + cos(state.ffPh * 0.9 + ff) * 4 * s;
+        let pf = 0.25 + 0.75 * abs(sin(state.ffPh * 1.5 + ff * 1.6));
+        fillGradEllipse(rgba(232, 255, 132, 155 * pf * ffVis), rgba(168, 232, 64, 0), fxB - 3.0 * s, fyB - 3.0 * s, 6.0 * s, 6.0 * s);
+        fillEllipse(rgba(255, 255, 204, 230 * pf * ffVis), fxB - 0.65 * s, fyB - 0.65 * s, 1.3 * s, 1.3 * s);
+    }
+}
+
+// =========================================================================
+// 8. Wave 1 Night Window & Lantern Reflections
+// =========================================================================
+if (nMix > 0.18) {
+    let rfA = clamp((nMix - 0.18) * 1.45, 0.0, 1.0);
+    addReflection(0.628, 8 * s, rgba(255, 204, 92, 115 * rfA));
+    addReflection(0.706, 12 * s, rgba(255, 198, 86, 135 * rfA));
+    addReflection(0.892, 14 * s, rgba(255, 198, 86, 135 * rfA));
 }

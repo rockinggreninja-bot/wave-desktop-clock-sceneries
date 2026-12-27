@@ -2,6 +2,12 @@
 
 Community & custom animated sceneries (`.wdcscene`) for the **Wave Desktop Clock** Windhawk mod.
 
+<p align="center">
+  <img src="./previews/forest_beach_showcase.gif" alt="Coastal Pine Forest + Animated Beach & People Showcase" width="320" />
+  &nbsp;&nbsp;
+  <img src="./previews/sakura_shrine_showcase.gif" alt="Sakura Shrine Showcase" width="320" />
+</p>
+
 ## Quick Download (All 9 Sceneries)
 
 - **[Download `all-sceneries.zip` (Latest Pack)](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/all-sceneries.zip)** — includes every `.wdcscene` file in a single zip (flat layout, no extra subfolders).

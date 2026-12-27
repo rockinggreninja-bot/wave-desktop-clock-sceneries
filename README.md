@@ -41,29 +41,47 @@ Community & custom animated sceneries (`.wdcscene`) for the **Wave Desktop Clock
 ### Harbor Village & Fishing Pier (`shore1`)
 ![Harbor Village & Fishing Pier — 6 Modes](./previews/Harbor.png)
 
+**[⬇️ Download `Harbor.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Harbor.wdcscene)** · [View Script](./sceneries/Harbor.wdcscene)
+
 ### Modern City Skyline (`shore2`)
 ![Modern City Skyline — 6 Modes](./previews/City.png)
+
+**[⬇️ Download `City.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/City.wdcscene)** · [View Script](./sceneries/City.wdcscene)
 
 ### Twin-Tower Bridge (`shore2`)
 ![Twin-Tower Bridge — 6 Modes](./previews/Bridge.png)
 
+**[⬇️ Download `Bridge.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Bridge.wdcscene)** · [View Script](./sceneries/Bridge.wdcscene)
+
 ### Autumn Windmill (`shore2`)
 ![Autumn Windmill — 6 Modes](./previews/AutumnWindmill.png)
+
+**[⬇️ Download `AutumnWindmill.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/AutumnWindmill.wdcscene)** · [View Script](./sceneries/AutumnWindmill.wdcscene)
 
 ### Desert Oasis & Caravan (`shore3`)
 ![Desert Oasis & Caravan — 6 Modes](./previews/Desert.png)
 
+**[⬇️ Download `Desert.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Desert.wdcscene)** · [View Script](./sceneries/Desert.wdcscene)
+
 ### Grand Mansion & Rose Garden (`shore3`)
 ![Grand Mansion & Rose Garden — 6 Modes](./previews/Mansion.png)
+
+**[⬇️ Download `Mansion.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Mansion.wdcscene)** · [View Script](./sceneries/Mansion.wdcscene)
 
 ### Seaside Carnival, Circus & Coaster (`shore3`)
 ![Seaside Carnival, Circus & Coaster — 6 Modes](./previews/Carnival.png)
 
+**[⬇️ Download `Carnival.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Carnival.wdcscene)** · [View Script](./sceneries/Carnival.wdcscene)
+
 ### Sakura Shrine (`shore3`)
 ![Sakura Shrine — 6 Modes](./previews/SakuraShrine.png)
 
+**[⬇️ Download `SakuraShrine.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/SakuraShrine.wdcscene)** · [View Script](./sceneries/SakuraShrine.wdcscene)
+
 ### Beach Festival & Night Party (`shore3`)
 ![Beach Festival & Night Party — 6 Modes](./previews/BeachParty.png)
+
+**[⬇️ Download `BeachParty.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/BeachParty.wdcscene)** · [View Script](./sceneries/BeachParty.wdcscene)
 
 ---
 

@@ -2,485 +2,1357 @@
 // @author rockinggreninja-bot
 // @slot shore3
 
+// === State, Weather & Time-of-Day Helpers ===
 let wet = (rain + storm > 0.45) || stormDark;
-let stormy = storm > 0.40 || isStorm;
-let snowy = snow > 0.35 || isSnow;
-let my = wy + 2 * s;
-let outC = blend(rgba(56, 48, 38, 150), rgba(16, 20, 30, 165), nightMix);
-
-fn bc(dc, nc) { return blend(dc, nc, nightMix); }
-
-// 1. Background Woodland Hills & 7 Cypress Trees
-fillGradRect(rgba(255, 224, 158, 0), bc(rgba(255, 224, 158, 38), rgba(52, 92, 150, 36)), ox, my - 58 * s, W, 44 * s);
-let woodFar = bc(rgba(36, 82, 46, 246), rgba(14, 34, 28, 246));
-let woodMid = bc(rgba(56, 114, 52, 248), rgba(20, 46, 36, 248));
-let woodLit = bc(rgba(108, 162, 68, 245), rgba(32, 64, 44, 245));
-fn fh(xf, r0) {
-    let cx = ox + W * xf + sway * 0.18; let r = r0 * s;
-    fillEllipse(woodFar, cx - r, my - 36 * s - r * 0.62, r * 2, r * 1.6);
-}
-fh(0.03, 24); fh(0.39, 22); fh(0.48, 20); fh(0.57, 23); fh(0.65, 25);
-fh(0.72, 24); fh(0.80, 20); fh(0.88, 22); fh(0.94, 24); fh(0.99, 22);
-fn mh(xf, r0) {
-    let cx = ox + W * xf + sway * 0.28; let r = r0 * s;
-    fillEllipse(woodMid, cx - r, my - 28 * s - r * 0.52, r * 2, r * 1.4);
-    fillEllipse(woodLit, cx - r * 0.62, my - 29 * s - r * 0.55, r * 1.24, r * 0.85);
-}
-mh(0.42, 16); mh(0.50, 18); mh(0.58, 17); mh(0.66, 19); mh(0.73, 18);
-mh(0.79, 16); mh(0.86, 17); mh(0.93, 18); mh(0.98, 16);
-
-let cypBody = bc(rgba(32, 78, 38, 250), rgba(12, 32, 26, 250));
-let cypHi = bc(rgba(56, 118, 56, 238), rgba(22, 48, 36, 238));
-fn drawCyp(i, xf, h0, w0) {
-    let cx = ox + W * xf; let ch = h0 * s; let cw = w0 * s;
-    let tipX = cx + sway * (0.40 + (i % 2) * 0.15);
-    fillClosedCurve(cypBody, tipX, my - 12 * s - ch, cx + cw * 0.5, my - 14 * s - ch * 0.22, cx, my - 12 * s, cx - cw * 0.5, my - 14 * s - ch * 0.22);
-    fillEllipse(cypHi, cx - cw * 0.28 + sway * 0.2, my - 12 * s - ch * 0.85, cw * 0.36, ch * 0.65);
-    if (snowy) { fillEllipse(rgba(244, 250, 255, 230), tipX - cw * 0.22, my - 12 * s - ch, cw * 0.44, ch * 0.24); }
-}
-drawCyp(0, 0.032, 56, 11.0); drawCyp(1, 0.428, 44, 8.8); drawCyp(2, 0.458, 38, 7.6);
-drawCyp(3, 0.625, 33, 7.2); drawCyp(4, 0.728, 42, 8.6); drawCyp(5, 0.760, 48, 9.6); drawCyp(6, 0.968, 54, 10.6);
-
-// 2. Emerald Lawn, Stone Walkway & Circular Fountain Plaza
-fillGradRect(bc(rgb(74, 138, 56), rgb(22, 52, 34)), bc(rgb(56, 114, 44), rgb(16, 40, 28)), ox, my - 18 * s, W, 12 * s);
-let pathStone = bc(rgb(228, 210, 174), rgb(86, 84, 94));
-fillQuad(pathStone, ox + W * 0.222, my - 18 * s, ox + W * 0.270, my - 18 * s, ox + W * 0.280, my - 7 * s, ox + W * 0.212, my - 7 * s);
-let walkSep = bc(rgba(164, 144, 110, 95), rgba(48, 48, 58, 95));
-for r = 1, 4 { drawLine(walkSep, 0.7 * s, ox + W * 0.218, my - 18 * s + r * 2.2 * s, ox + W * 0.274, my - 18 * s + r * 2.2 * s); }
-let fx = ox + W * 0.525; let basinW = W * 0.27;
-fillEllipse(pathStone, fx - W * 0.17, my - 17.5 * s, W * 0.34, 9.2 * s);
-if (nightMix > 0.15) {
-    fillEllipse(rgba(255, 204, 102, 65 * nightMix), ox + W * 0.21, my - 16.5 * s, 18 * s, 5 * s);
-    fillEllipse(rgba(255, 204, 102, 65 * nightMix), ox + W * 0.69, my - 13.5 * s, 18 * s, 5 * s);
-}
-if (wet) {
-    fillEllipse(rgba(108, 148, 192, 75), ox + W * 0.38, my - 13 * s, 13 * s, 2.8 * s);
-    fillEllipse(rgba(108, 148, 192, 75), ox + W * 0.64, my - 13.2 * s, 11 * s, 2.4 * s);
+let stormy = (storm > 0.40) || isStorm;
+let snowy = (snow > 0.35) || isSnow;
+let gMix = clamp(goldenMix * 0.90, 0.0, 1.0);
+let nMix = clamp(nightMix, 0.0, 1.0);
+fn bc(dc, gc, nc) {
+    return blend(blend(dc, nc, nMix), gc, gMix);
 }
 
-// 3. Classical Cream-Sandstone Mansion (Left: 0.072..0.412)
-let mx = ox + W * 0.072; let mw = W * 0.340; let mh = 32 * s; let mBase = my - 18 * s;
-fillRect(bc(rgb(204, 174, 126), rgb(62, 58, 60)), mx - W * 0.022, mBase - mh * 0.78, W * 0.022 + 1, mh * 0.78);
-fillGradRect(bc(rgb(246, 224, 176), rgb(102, 94, 90)), bc(rgb(230, 204, 152), rgb(80, 74, 76)), mx, mBase - mh, mw, mh);
-drawRect(outC, 0.85 * s, mx, mBase - mh, mw, mh);
-let trimC = bc(rgb(250, 234, 198), rgb(118, 110, 106));
-let pilC = bc(rgba(244, 222, 178, 225), rgba(104, 96, 94, 225));
-fillRect(pilC, mx + mw * 0.01, mBase - mh, 2 * s, mh);
-fillRect(pilC, mx + mw * 0.32, mBase - mh, 2 * s, mh);
-fillRect(pilC, mx + mw * 0.66, mBase - mh, 2 * s, mh);
-fillRect(pilC, mx + mw * 0.96, mBase - mh, 2 * s, mh);
-fillRect(trimC, mx - 1.5 * s, mBase - mh - 1.5 * s, mw + 3 * s, 2.2 * s);
-fillRect(trimC, mx, mBase - mh * 0.50, mw, 1.3 * s);
+// Persistent state initialization
+if (state.initDone < 0.5) {
+    state.initDone = 1.0;
+    state.breezeSeed = 1.7;
+    state.swayPh = 0.0;
+    state.petalPh = 0.0;
+    state.ffPh = 0.0;
+    state.waterPh = 0.0;
+    state.swanX = 0.588;
+    state.swanDir = 1.0;
+    state.girlMode = 0.0;
+    state.girlTimer = 6.0;
+    state.girlX = 0.892;
+    state.girlWalkPh = 0.0;
+    state.swingAmp = 1.0;
+    state.bflyU = 0.0;
+    state.hoverCool = 0.0;
+}
 
-let chC = bc(rgb(236, 208, 156), rgb(88, 82, 82));
-let ch1X = mx + mw * 0.13; let ch2X = mx + mw * 0.78;
-fillRect(chC, ch1X, mBase - mh - 13.5 * s, 5.8 * s, 9.5 * s); drawRect(outC, 0.85 * s, ch1X, mBase - mh - 13.5 * s, 5.8 * s, 9.5 * s);
-fillRect(chC, ch2X, mBase - mh - 13.5 * s, 5.8 * s, 9.5 * s); drawRect(outC, 0.85 * s, ch2X, mBase - mh - 13.5 * s, 5.8 * s, 9.5 * s);
-if (isNight || snowy) {
-    for sm = 0, 2 {
-        let smT = mod(time * 0.35 + sm * 0.33, 1.0);
-        fillEllipse(rgba(224, 228, 238, (1 - smT) * 80), ch1X + 1.5 * s + sway * smT * 1.4, mBase - mh - 15.5 * s - smT * 10 * s, (3.2 + smT * 3) * s, (2.4 + smT * 2.2) * s);
+// Zone-aware uninterrupted interactive animations (monotonic 0 -> 1)
+if (newClick > 0.5) {
+    state.pulseGoal = 1.0;
+    if (clickX < 0.24 && state.leftBreezeU <= 0.0001) {
+        state.leftBreezeU = 0.0005;
+        state.leftShakeU = 0.0005;
+        state.breezeSeed = clickSeq * 13.7 + mod(time * 7.1, 89.0) + 1.3;
+    }
+    if (clickX >= 0.36 && clickX <= 0.64) {
+        if (state.fountBurstU <= 0.0001) { state.fountBurstU = 0.0005; }
+    }
+    if (clickX >= 0.24 && clickX <= 0.78 && !stormy) {
+        if (state.girlMode < 0.5 && state.pigeonU <= 0.0001) {
+            state.pigeonU = 0.0005;
+            state.girlMode = 1.0;
+            state.girlTimer = 0.0;
+        } else {
+            if (state.girlMode >= 1.5 && state.girlMode < 2.5 && state.bflyU <= 0.0001) {
+                state.bflyU = 0.0005;
+                state.girlTimer = 0.0;
+            }
+        }
+    }
+    if (clickX > 0.78) {
+        if (state.rightBreezeU <= 0.0001) {
+            state.rightBreezeU = 0.0005;
+            state.rightShakeU = 0.0005;
+            state.breezeSeed = clickSeq * 19.3 + mod(time * 5.9, 97.0) + 2.1;
+        }
+        if (state.swingBoostU <= 0.0001) { state.swingBoostU = 0.0005; }
     }
 }
-fillQuad(bc(rgb(78, 86, 100), rgb(36, 42, 56)), mx - 2.5 * s, mBase - mh, mx + mw * 0.14, mBase - mh - 11 * s, mx + mw * 0.86, mBase - mh - 11 * s, mx + mw + 2.5 * s, mBase - mh);
-drawPoly(outC, 0.85 * s, mx - 2.5 * s, mBase - mh, mx + mw * 0.14, mBase - mh - 11 * s, mx + mw * 0.86, mBase - mh - 11 * s, mx + mw + 2.5 * s, mBase - mh);
-if (snowy) {
-    let snC = rgba(244, 250, 255, 235);
-    drawLineCap(snC, 2.4 * s, mx - 2.5 * s, mBase - mh, mx + mw * 0.14, mBase - mh - 11 * s);
-    drawLineCap(snC, 2.4 * s, mx + mw * 0.14, mBase - mh - 11 * s, mx + mw * 0.86, mBase - mh - 11 * s);
-    drawLineCap(snC, 2.4 * s, mx + mw * 0.86, mBase - mh - 11 * s, mx + mw + 2.5 * s, mBase - mh);
-}
-let roofD = bc(rgb(66, 74, 86), rgb(28, 34, 46));
-for d = 0, 1 {
-    let dx = mx + mw * lerp(0.23, 0.77, d) - 3.2 * s; let dyD = mBase - mh - 7.5 * s;
-    fillRect(trimC, dx, dyD, 6.4 * s, 6.5 * s);
-    fillTri(roofD, dx - 1 * s, dyD, dx + 3.2 * s, dyD - 3.2 * s, dx + 7.4 * s, dyD);
-    fillRect(rgba(255, 212, 118, 245), dx + 1.5 * s, dyD + 1.5 * s, 3.4 * s, 4 * s);
-}
-let portX = mx + mw * 0.34; let portW = mw * 0.32;
-fillTri(trimC, portX - 2 * s, mBase - mh, portX + portW * 0.5, mBase - mh - 11.5 * s, portX + portW + 2 * s, mBase - mh);
-drawPoly(outC, 0.85 * s, portX - 2 * s, mBase - mh, portX + portW * 0.5, mBase - mh - 11.5 * s, portX + portW + 2 * s, mBase - mh);
 
-let winC = bc(rgba(252, 206, 108, 245), rgb(255, 216, 112));
-let wfC = bc(rgba(108, 82, 48, 200), rgba(44, 38, 34, 210));
-fn drawArchWin(wx, wyT, ww, wh) {
+// Gentle hover interaction near the fountain/girl (rate-limited so animations finish smoothly)
+if (state.hoverCool > 0.0) { state.hoverCool = max(0.0, state.hoverCool - dt); }
+if (hoverMix > 0.65 && state.hoverCool <= 0.0 && !stormy) {
+    if (state.girlMode < 0.5 && state.pigeonU <= 0.0001) {
+        state.pigeonU = 0.0005;
+        state.girlMode = 1.0;
+        state.girlTimer = 0.0;
+        state.hoverCool = 6.5;
+    } else {
+        if (state.girlMode >= 1.5 && state.girlMode < 2.5 && state.bflyU <= 0.0001) {
+            state.bflyU = 0.0005;
+            state.girlTimer = 0.0;
+            state.hoverCool = 6.5;
+        }
+    }
+}
+
+state.pulseGoal = max(0.0, state.pulseGoal - dt * 0.65);
+state.pulse = state.pulse + (state.pulseGoal - state.pulse) * clamp(dt * 5.5, 0.0, 1.0);
+
+if (state.leftBreezeU > 0.0) {
+    state.leftBreezeU = state.leftBreezeU + dt * 0.17;
+    if (state.leftBreezeU >= 1.0) { state.leftBreezeU = 0.0; }
+}
+if (state.rightBreezeU > 0.0) {
+    state.rightBreezeU = state.rightBreezeU + dt * 0.17;
+    if (state.rightBreezeU >= 1.0) { state.rightBreezeU = 0.0; }
+}
+if (state.leftShakeU > 0.0) {
+    state.leftShakeU = state.leftShakeU + dt * 0.58;
+    if (state.leftShakeU >= 1.0) { state.leftShakeU = 0.0; }
+}
+if (state.rightShakeU > 0.0) {
+    state.rightShakeU = state.rightShakeU + dt * 0.58;
+    if (state.rightShakeU >= 1.0) { state.rightShakeU = 0.0; }
+}
+if (state.fountBurstU > 0.0) {
+    state.fountBurstU = state.fountBurstU + dt * 0.42;
+    if (state.fountBurstU >= 1.0) { state.fountBurstU = 0.0; }
+}
+if (state.swingBoostU > 0.0) {
+    state.swingBoostU = state.swingBoostU + dt * 0.24;
+    if (state.swingBoostU >= 1.0) { state.swingBoostU = 0.0; }
+}
+if (state.pigeonU > 0.0) {
+    state.pigeonU = state.pigeonU + dt * 0.11;
+    if (state.pigeonU >= 1.0) { state.pigeonU = 0.0; }
+}
+if (state.bflyU > 0.0) {
+    state.bflyU = state.bflyU + dt * 0.14;
+    if (state.bflyU >= 1.0) { state.bflyU = 0.0; }
+}
+
+// Graceful swan gliding smoothly across the right half of the reflecting pool
+if (!snowy) {
+    state.swanX = state.swanX + state.swanDir * dt * 0.008;
+    if (state.swanX > 0.620) { state.swanX = 0.620; state.swanDir = -1.0; }
+    if (state.swanX < 0.568) { state.swanX = 0.568; state.swanDir = 1.0; }
+}
+
+// Autonomous Girl State Machine: 0=swing, 1=walk->fountain, 2=play, 3=walk->swing
+let girlTargetX = 0.622;
+if (state.girlMode < 0.5) {
+    state.swingAmp = state.swingAmp + (1.0 - state.swingAmp) * clamp(dt * 1.4, 0.0, 1.0);
+    state.girlX = 0.892;
+    state.girlTimer = state.girlTimer - dt;
+    if (state.girlTimer <= 0.0 && !stormy && !wet && !snowy) {
+        state.girlMode = 1.0;
+        state.girlTimer = 0.0;
+    }
+} else if (state.girlMode < 1.5) {
+    state.swingAmp = state.swingAmp + (0.08 - state.swingAmp) * clamp(dt * 2.2, 0.0, 1.0);
+    state.girlX = state.girlX - dt * 0.052;
+    state.girlWalkPh = mod(state.girlWalkPh + dt * 8.5, 628.3185);
+    if (state.girlX <= girlTargetX) {
+        state.girlX = girlTargetX;
+        state.girlMode = 2.0;
+        state.girlTimer = 8.0;
+    }
+} else if (state.girlMode < 2.5) {
+    state.swingAmp = state.swingAmp + (0.04 - state.swingAmp) * clamp(dt * 2.0, 0.0, 1.0);
+    if (state.bflyU > 0.0) {
+        let bu = state.bflyU;
+        let followX = girlTargetX + sin(bu * 9.424) * 0.022;
+        state.girlX = state.girlX + (followX - state.girlX) * clamp(dt * 4.5, 0.0, 1.0);
+        state.girlWalkPh = mod(state.girlWalkPh + dt * 10.5, 628.3185);
+        state.girlTimer = max(state.girlTimer, 2.5);
+    } else {
+        state.girlX = state.girlX + (girlTargetX - state.girlX) * clamp(dt * 3.0, 0.0, 1.0);
+        if (state.pigeonU <= 0.0001) {
+            state.girlTimer = state.girlTimer - dt;
+        }
+        if (state.girlTimer <= 0.0 && state.pigeonU <= 0.0001) {
+            state.girlMode = 3.0;
+        }
+    }
+} else {
+    state.swingAmp = state.swingAmp + (0.18 - state.swingAmp) * clamp(dt * 1.4, 0.0, 1.0);
+    state.girlX = state.girlX + dt * 0.052;
+    state.girlWalkPh = mod(state.girlWalkPh + dt * 8.5, 628.3185);
+    if (state.girlX >= 0.892) {
+        state.girlX = 0.892;
+        state.girlMode = 0.0;
+        state.girlTimer = 11.0;
+    }
+}
+
+state.swayPh = mod(state.swayPh + dt * 1.05, 628.3185);
+state.petalPh = mod(state.petalPh + dt * 0.80, 10000.0);
+state.ffPh = mod(state.ffPh + dt * 1.35, 628.3185);
+state.waterPh = mod(state.waterPh + dt * 2.2, 628.3185);
+
+let lShake = 0.0;
+if (state.leftShakeU > 0.0) {
+    let su = state.leftShakeU;
+    lShake = sin(su * 18.85) * (1.0 - su) * (1.0 - su) * 2.4 * s;
+}
+let rShake = 0.0;
+if (state.rightShakeU > 0.0) {
+    let su = state.rightShakeU;
+    rShake = sin(su * 18.85) * (1.0 - su) * (1.0 - su) * 2.4 * s;
+}
+
+// === Reference Coordinate System (locked verbatim to grid-traced reference!) ===
+// Reference height is 104u above bottom balustrade; scale u -> y via vs = 0.78 * s so it fills widget cleanly!
+let by = wy + 1.0 * s;
+let vs = 0.78 * s;
+fn X(xf) { return ox + W * xf; }
+fn Y(u) { return by - u * vs; }
+fn U(u) { return u * vs; }
+
+// === Authentic Storybook Palette (exact tones sampled from reference image!) ===
+let ink       = bc(rgba(38, 28, 24, 232),   rgba(44, 26, 26, 236),   rgba(14, 14, 24, 242));
+let inkSoft   = bc(rgba(72, 54, 42, 148),   rgba(68, 42, 38, 158),   rgba(22, 20, 34, 170));
+let farMist   = bc(rgba(154, 198, 208, 185), rgba(212, 168, 156, 185), rgba(38, 54, 86, 205));
+let midTreeC  = bc(rgba(104, 156, 144, 228), rgba(132, 128, 114, 228), rgba(24, 44, 58, 236));
+let nearShrub = bc(rgb(54, 116, 52),         rgb(72, 102, 48),         rgb(18, 44, 34));
+let shrubHi   = bc(rgb(106, 168, 68),        rgb(126, 140, 62),        rgb(34, 70, 48));
+let cypDk     = bc(rgb(36, 88, 38),          rgb(48, 68, 36),          rgb(12, 32, 26));
+let cypLit    = bc(rgb(92, 158, 62),         rgb(112, 128, 54),        rgb(28, 64, 42));
+let lawnL     = bc(rgb(118, 184, 72),        rgb(138, 152, 66),        rgb(30, 68, 44));
+let lawnD     = bc(rgb(74, 134, 48),         rgb(90, 108, 46),         rgb(18, 46, 32));
+let creamL    = bc(rgb(252, 236, 200),       rgb(252, 214, 176),       rgb(128, 116, 120));
+let creamM    = bc(rgb(234, 208, 168),       rgb(230, 180, 142),       rgb(96, 86, 94));
+let creamD    = bc(rgb(184, 156, 118),       rgb(174, 124, 98),        rgb(60, 56, 68));
+let plazaC    = bc(rgb(232, 212, 176),       rgb(226, 184, 148),       rgb(88, 82, 92));
+let slateL    = bc(rgb(78, 112, 148),        rgb(92, 92, 126),         rgb(36, 46, 74));
+let slateD    = bc(rgb(42, 66, 94),          rgb(50, 52, 82),          rgb(20, 28, 48));
+let domeL     = bc(rgb(122, 176, 148),       rgb(134, 152, 132),       rgb(48, 82, 82));
+let domeM     = bc(rgb(82, 136, 116),        rgb(92, 110, 102),        rgb(32, 58, 62));
+let domeD     = bc(rgb(48, 88, 76),          rgb(54, 68, 68),          rgb(20, 38, 44));
+let shutL     = bc(rgb(96, 148, 98),         rgb(102, 120, 82),        rgb(34, 62, 50));
+let shutD     = bc(rgb(56, 96, 64),          rgb(62, 76, 54),          rgb(20, 40, 36));
+let oakL      = bc(rgb(174, 108, 52),        rgb(178, 92, 46),         rgb(72, 46, 32));
+let oakM      = bc(rgb(138, 78, 36),         rgb(142, 64, 34),         rgb(54, 34, 24));
+let oakD      = bc(rgb(86, 46, 22),          rgb(82, 36, 20),          rgb(30, 18, 16));
+let barkL     = bc(rgb(154, 98, 52),         rgb(156, 84, 48),         rgb(64, 42, 32));
+let barkD     = bc(rgb(88, 50, 28),          rgb(82, 40, 26),          rgb(30, 20, 20));
+let ironC     = bc(rgb(44, 42, 40),          rgb(44, 32, 36),          rgb(18, 18, 26));
+let winHi     = bc(rgb(255, 236, 138),       rgb(255, 228, 118),       rgb(255, 234, 134));
+let winMid    = bc(rgb(248, 188, 68),        rgb(252, 178, 56),        rgb(248, 184, 66));
+let winA      = clamp(0.80 + 0.20 * nMix + 0.14 * gMix + 0.12 * state.pulse, 0.0, 1.0);
+let potC      = bc(rgb(212, 104, 62),        rgb(220, 96, 52),         rgb(104, 54, 38));
+let poolL     = bc(rgb(108, 198, 234),       rgb(168, 158, 188),       rgb(38, 76, 122));
+let poolD     = bc(rgb(42, 124, 174),        rgb(86, 92, 132),         rgb(18, 42, 78));
+let leafDk    = bc(rgb(48, 108, 44),         rgb(62, 92, 42),          rgb(18, 44, 32));
+let leafMid   = bc(rgb(86, 154, 58),         rgb(104, 126, 52),        rgb(30, 66, 42));
+let leafHi    = bc(rgb(154, 206, 86),        rgb(168, 172, 76),        rgb(52, 98, 58));
+let pkDeep    = bc(rgb(232, 96, 146),        rgb(238, 92, 132),        rgb(152, 62, 96));
+let pkMid     = bc(rgb(250, 148, 182),       rgb(252, 138, 168),       rgb(176, 96, 128));
+let pkHi      = bc(rgb(255, 214, 228),       rgb(255, 206, 216),       rgb(208, 152, 174));
+let wisDk     = bc(rgb(142, 98, 206),        rgb(164, 98, 188),        rgb(82, 58, 128));
+let wisLt     = bc(rgb(198, 158, 242),       rgb(212, 152, 222),       rgb(122, 96, 174));
+let hydBL     = bc(rgb(112, 148, 238),       rgb(142, 136, 214),       rgb(62, 82, 152));
+let hydBH     = bc(rgb(178, 202, 252),       rgb(198, 184, 236),       rgb(108, 126, 188));
+let hydPL     = bc(rgb(158, 118, 228),       rgb(178, 118, 208),       rgb(88, 66, 146));
+let hydPH     = bc(rgb(214, 182, 250),       rgb(224, 176, 232),       rgb(134, 108, 182));
+let roseRed   = bc(rgb(228, 78, 102),        rgb(238, 76, 90),         rgb(142, 50, 68));
+let shadowC   = rgba(20, 26, 28, 52);
+
+// === Crisp Illustrated Botanical & Architectural Helpers ===
+fn drawFivePetalFlower(fx0, fy0, rad, colMain, colHi) {
+    for p = 0, 4 {
+        let ang = p * 1.2566 + fx0 * 0.03;
+        let px = fx0 + cos(ang) * rad * 0.56;
+        let py = fy0 + sin(ang) * rad * 0.52;
+        fillEllipse(colMain, px - rad * 0.48, py - rad * 0.44, rad * 0.96, rad * 0.88);
+    }
+    fillEllipse(colHi, fx0 - rad * 0.34, fy0 - rad * 0.32, rad * 0.68, rad * 0.62);
+    fillEllipse(bc(rgb(252, 212, 88), rgb(252, 198, 72), rgb(188, 158, 68)), fx0 - rad * 0.22, fy0 - rad * 0.22, rad * 0.44, rad * 0.44);
+}
+
+fn drawLeafCluster(cx, cy, rad) {
+    // Rich continuous leafy bed with dark underside + sunlit lime top (zero sparse dots!)
+    let sd = cx * 0.041 + cy * 0.067;
+    fillEllipse(leafDk, cx - rad * 0.92, cy - rad * 0.56, rad * 1.84, rad * 1.18);
+    for k = 0, 11 {
+        let ang = k * 0.524 + sin(sd + k * 1.1) * 0.25;
+        let d = (0.20 + mod(k * 0.33, 0.62)) * rad;
+        let lx = cx + cos(ang) * d;
+        let ly = cy + sin(ang) * d * 0.72;
+        let lr = (1.7 + mod(k, 3) * 0.52) * s;
+        let lc = leafMid;
+        if (k % 3 == 0) { lc = leafDk; }
+        if (k % 3 == 1) { lc = leafHi; }
+        fillEllipse(lc, lx - lr * 1.18, ly - lr * 0.76, lr * 2.36, lr * 1.52);
+        drawEllipse(inkSoft, 0.22 * s, lx - lr * 1.18, ly - lr * 0.76, lr * 2.36, lr * 1.52);
+    }
+}
+
+fn drawBlossomCluster(cx, cy, rad, colMain, colHi) {
+    drawLeafCluster(cx, cy, rad * 1.05);
+    let sd = cx * 0.053 + cy * 0.089;
+    for b = 0, 6 {
+        let ang = b * 0.897 + sin(sd + b * 1.5) * 0.32;
+        let d = (0.14 + mod(b * 0.37, 0.66)) * rad;
+        let fc = colMain;
+        if (b % 3 == 0) { fc = pkDeep; }
+        drawFivePetalFlower(cx + cos(ang) * d, cy + sin(ang) * d * 0.72, (2.1 + mod(b, 2) * 0.55) * s, fc, colHi);
+    }
+}
+
+fn drawWisteriaRaceme(wx, wyTop, wlen, colDk, colLt, swOff) {
+    for i = 0, 7 {
+        let u = i / 7;
+        let rw = (2.1 - u * 1.35) * s;
+        let rh = (1.6 - u * 0.65) * s;
+        let px = wx + swOff * u + sin(u * 4.2 + wx * 0.06) * 0.6 * s;
+        let py = wyTop + u * wlen;
+        let wc = colDk;
+        if (i % 2 == 1) { wc = colLt; }
+        fillEllipse(wc, px - rw, py - rh, rw * 2.0, rh * 2.0);
+        fillEllipse(pkHi, px - rw * 0.48, py - rh * 0.72, rw * 0.96, rh * 0.85);
+        drawEllipse(inkSoft, 0.26 * s, px - rw, py - rh, rw * 2.0, rh * 2.0);
+    }
+}
+
+fn drawHydrangeaMound(hx, hy, rw, rh, colMain, colHi) {
+    // Rich scalloped floret hydrangea bouquets matching foreground reference mounds!
+    fillEllipse(leafDk, hx - rw * 0.64, hy - rh * 0.52, rw * 1.28, rh * 1.02);
+    fillEllipse(leafMid, hx - rw * 0.54, hy - rh * 0.62, rw * 1.08, rh * 0.80);
+    // Pointed dark-green hydrangea leaves peeking out around edges
+    for lf = 0, 3 {
+        let lx = hx + (lf - 1.5) * rw * 0.36;
+        let ly = hy - rh * 0.14;
+        fillEllipse(leafHi, lx - 2.2 * s, ly - 1.2 * s, 4.4 * s, 2.2 * s);
+    }
+    // 3 rich overlapping floret globes built from tiny shaded petals!
+    for gb = 0, 2 {
+        let gcx = hx + (gb - 1.0) * rw * 0.28;
+        let gcy = hy - rh * 0.46;
+        if (gb == 1) { gcy = hy - rh * 0.72; }
+        let gr = 3.2 * s;
+        fillEllipse(colMain, gcx - gr, gcy - gr * 0.9, gr * 2.0, gr * 1.8);
+        for fl = 0, 5 {
+            let ang = fl * 1.047 + gb * 0.4;
+            let fxF = gcx + cos(ang) * gr * 0.56;
+            let fyF = gcy + sin(ang) * gr * 0.48;
+            let fc = colMain;
+            if (fl % 2 == 0) { fc = colHi; }
+            fillEllipse(fc, fxF - 1.15 * s, fyF - 1.05 * s, 2.3 * s, 2.1 * s);
+            drawEllipse(inkSoft, 0.22 * s, fxF - 1.15 * s, fyF - 1.05 * s, 2.3 * s, 2.1 * s);
+        }
+    }
+}
+
+fn drawRoseMound(cx, cy, rw, rh, colA, colB) {
+    fillEllipse(leafDk, cx - rw * 0.58, cy - rh * 0.48, rw * 1.16, rh * 0.94);
+    fillEllipse(leafMid, cx - rw * 0.48, cy - rh * 0.58, rw * 0.96, rh * 0.72);
+    for rb = 0, 4 {
+        let rbx = cx + (rb - 2.0) * rw * 0.20;
+        let rby = cy - rh * (0.30 + (rb % 2) * 0.26);
+        let rc = colA;
+        if (rb % 2 == 1) { rc = colB; }
+        drawFivePetalFlower(rbx, rby, 2.0 * s, rc, pkHi);
+    }
+}
+
+fn drawCarvedUrn(ux, uBaseY, uScale) {
+    let us = uScale * s;
+    fillEllipse(shadowC, ux - 4.0 * us, uBaseY - 0.8 * us, 8.0 * us, 1.6 * us);
+    // Pedestal foot
+    fillRect(creamL, ux - 2.8 * us, uBaseY - 1.8 * us, 5.6 * us, 1.8 * us);
+    drawRect(ink, 0.45 * s, ux - 2.8 * us, uBaseY - 1.8 * us, 5.6 * us, 1.8 * us);
+    // Tapered stem & rounded gadrooned bowl
     pathBegin();
-    pathArc(wx, wyT, ww, ww, 180, 180);
-    pathLine(wx + ww, wyT + wh);
-    pathLine(wx, wyT + wh);
+    pathMove(ux - 1.6 * us, uBaseY - 1.8 * us);
+    pathBezier(ux - 1.6 * us, uBaseY - 3.6 * us, ux - 4.6 * us, uBaseY - 4.4 * us, ux - 4.6 * us, uBaseY - 6.8 * us);
+    pathLine(ux + 4.6 * us, uBaseY - 6.8 * us);
+    pathBezier(ux + 4.6 * us, uBaseY - 4.4 * us, ux + 1.6 * us, uBaseY - 3.6 * us, ux + 1.6 * us, uBaseY - 1.8 * us);
     pathClose();
-    pathFill(winC); pathStroke(wfC, 0.75 * s);
-    drawLine(wfC, 0.75 * s, wx + ww * 0.5, wyT + 0.5, wx + ww * 0.5, wyT + wh);
-    drawLine(wfC, 0.75 * s, wx, wyT + wh * 0.55, wx + ww, wyT + wh * 0.55);
-    fillRect(trimC, wx - 0.8 * s, wyT + wh, ww + 1.6 * s, 1.1 * s);
+    pathFillGrad(creamL, creamD, ux - 4.6 * us, uBaseY - 5 * us, ux + 4.6 * us, uBaseY - 5 * us);
+    pathStroke(ink, 0.48 * s);
+    // Flared carved lip rim
+    fillRect(creamL, ux - 5.2 * us, uBaseY - 8.0 * us, 10.4 * us, 1.4 * us);
+    drawRect(ink, 0.45 * s, ux - 5.2 * us, uBaseY - 8.0 * us, 10.4 * us, 1.4 * us);
+    // Overflowing rose bouquet!
+    drawRoseMound(ux, uBaseY - 9.0 * us, 10.6 * us, 5.6 * us, roseRed, pkMid);
 }
-fn winPair(xf) {
-    let wx = mx + mw * xf;
-    drawArchWin(wx, mBase - mh * 0.88, 4.8 * s, 9.2 * s);
-    drawArchWin(wx, mBase - mh * 0.42, 4.8 * s, 10 * s);
-}
-winPair(0.08); winPair(0.21); winPair(0.72); winPair(0.85);
-for p = 0, 2 { drawArchWin(portX + portW * (0.10 + p * 0.31), mBase - mh * 0.86, 3.8 * s, 8 * s); }
 
-let drX = portX + portW * 0.30; let drW = portW * 0.40; let drH = mh * 0.38;
-fillRect(bc(rgb(126, 78, 44), rgb(56, 36, 26)), drX, mBase - drH, drW, drH);
-drawRect(wfC, 0.75 * s, drX, mBase - drH, drW, drH);
-drawLine(wfC, 0.75 * s, drX + drW * 0.5, mBase - drH, drX + drW * 0.5, mBase);
-fillRect(trimC, portX - 1.5 * s, mBase - mh * 0.50 - 2.4 * s, portW + 3 * s, 2.8 * s);
-drawRect(outC, 0.85 * s, portX - 1.5 * s, mBase - mh * 0.50 - 2.4 * s, portW + 3 * s, 2.8 * s);
+fn drawTulip(tx, ty, th, col) {
+    drawLineCap(leafDk, 0.6 * s, tx, ty, tx, ty - th);
+    fillEllipse(col, tx - 1.15 * s, ty - th - 1.6 * s, 2.3 * s, 2.4 * s);
+    drawEllipse(inkSoft, 0.28 * s, tx - 1.15 * s, ty - th - 1.6 * s, 2.3 * s, 2.4 * s);
+}
+
+fn drawBeveledLamp(lx, pierTopY, hTot) {
+    let flk = 0.88 + 0.14 * sin(time * 5.0 + lx * 0.08);
+    let gAmt = (0.52 + 0.48 * nMix + 0.24 * gMix + 0.14 * state.pulse) * flk;
+    let lBotY = pierTopY - hTot * 0.44;
+    let lTopY = pierTopY - hTot * 0.84;
+    // Ornate flared pedestal base & tapered cast-iron post
+    fillPoly(ironC, lx - 3.6 * s, pierTopY, lx - 1.6 * s, pierTopY - 4.2 * s, lx + 1.6 * s, pierTopY - 4.2 * s, lx + 3.6 * s, pierTopY);
+    fillRoundRect(ironC, lx - 1.15 * s, lBotY, 2.3 * s, pierTopY - lBotY, 0.5 * s);
+    fillRect(ironC, lx - 3.4 * s, lBotY - 0.8 * s, 6.8 * s, 1.3 * s);
+    // Warm amber halo glow
+    fillGradEllipse(rgba(255, 212, 86, clamp(150 * gAmt, 0, 220)), rgba(255, 146, 28, 0),
+                    lx - 13 * s, lTopY - 5 * s, 26 * s, 24 * s);
+    // Beveled hexagonal lantern glass (warm amber gradient!)
+    pathBegin();
+    pathMove(lx - 4.2 * s, lTopY);
+    pathLine(lx + 4.2 * s, lTopY);
+    pathLine(lx + 2.8 * s, lBotY);
+    pathLine(lx - 2.8 * s, lBotY);
+    pathClose();
+    pathFillGrad(winHi, winMid, lx, lTopY, lx, lBotY);
+    fillRect(rgba(255, 254, 232, 220 * flk), lx - 1.2 * s, lTopY + 1.2 * s, 2.4 * s, (lBotY - lTopY) * 0.65);
+    pathStroke(ink, 0.55 * s);
+    drawLine(ironC, 0.46 * s, lx - 1.3 * s, lTopY, lx - 0.8 * s, lBotY);
+    drawLine(ironC, 0.46 * s, lx + 1.3 * s, lTopY, lx + 0.8 * s, lBotY);
+    // Pointed stepped cap & finial
+    fillPoly(ironC, lx - 5.2 * s, lTopY + 0.4 * s, lx, lTopY - 4.0 * s, lx + 5.2 * s, lTopY + 0.4 * s);
+    drawPoly(ink, 0.45 * s, lx - 5.2 * s, lTopY + 0.4 * s, lx, lTopY - 4.0 * s, lx + 5.2 * s, lTopY + 0.4 * s);
+    fillEllipse(ironC, lx - 0.8 * s, lTopY - 5.4 * s, 1.6 * s, 1.8 * s);
+    if (snowy) {
+        drawLineCap(rgba(244, 250, 255, 235), 1.4 * s, lx - 4.6 * s, lTopY, lx, lTopY - 3.8 * s);
+        drawLineCap(rgba(244, 250, 255, 235), 1.4 * s, lx, lTopY - 3.8 * s, lx + 4.6 * s, lTopY);
+    }
+}
+
+fn drawCypress(xf, baseU, hU, wU, ph) {
+    let cx = X(xf);
+    let cyB = Y(baseU);
+    let ch = U(hU);
+    let cw = wU * s;
+    let tipX = cx + sin(state.swayPh * 0.85 + ph) * 0.65 * s;
+    pathBegin();
+    pathMove(cx, cyB);
+    pathBezier(cx - cw * 0.56, cyB - ch * 0.25, cx - cw * 0.36, cyB - ch * 0.72, tipX, cyB - ch);
+    pathBezier(cx + cw * 0.36, cyB - ch * 0.72, cx + cw * 0.56, cyB - ch * 0.25, cx, cyB);
+    pathClose();
+    pathFillGrad(cypLit, cypDk, cx - cw * 0.45, cyB - ch * 0.5, cx + cw * 0.45, cyB - ch * 0.5);
+    pathStroke(ink, 0.54 * s);
+    for ct = 1, 5 {
+        let u = ct / 6.2;
+        let tyC = cyB - ch * u;
+        let twC = cw * (0.42 - u * 0.26);
+        drawArc(withAlpha(cypDk, 160), 0.42 * s, cx - twC, tyC - 0.8 * s, twC * 2, 2.2 * s, 20, 140);
+    }
+    if (snowy) {
+        fillEllipse(rgba(244, 250, 255, 232), tipX - cw * 0.24, cyB - ch, cw * 0.48, ch * 0.22);
+    }
+}
+
+// =========================================================================
+// 1. Soft Misty Background Woodland Silhouettes & 6 Exact Cypress Trees
+// =========================================================================
+if (gMix > 0.12) {
+    fillGradEllipse(rgba(255, 212, 134, 72 * gMix), rgba(255, 168, 92, 0), X(0.50), Y(84), W * 0.50, U(48));
+}
+if (nMix > 0.25) {
+    fillGradEllipse(rgba(96, 134, 204, 46 * nMix), rgba(40, 62, 112, 0), X(0.50), Y(84), W * 0.54, U(48));
+}
+
+// Far soft hazy blue-teal tree silhouette band (matching reference background!)
+for bt = 0, 14 {
+    let bxT = X(0.32 + bt * 0.05);
+    let brT = (12 + (bt % 3) * 4.5) * s;
+    fillEllipse(farMist, bxT - brT, Y(52) - brT * 0.65, brT * 2.0, brT * 1.45);
+}
+// Midground soft green-teal woodland mounds
+for mt = 0, 12 {
+    let mxT = X(0.36 + mt * 0.056);
+    let mrT = (11 + (mt % 3) * 4.0) * s;
+    fillEllipse(midTreeC, mxT - mrT, Y(44) - mrT * 0.60, mrT * 2.0, mrT * 1.40);
+}
+// Base emerald lawn extending solidly down to wy + 34*s (ZERO wave gap!)
+fillGradRect(lawnL, lawnD, ox, Y(32), W, wy + 34 * s - Y(32));
+
+// Exact 6 slender Italian cypress trees from reference grid!
+drawCypress(0.398, 40, 38, 6.2, 0.2);
+drawCypress(0.448, 30, 37, 7.6, 0.9);
+drawCypress(0.478, 30, 29, 6.4, 1.5);
+drawCypress(0.598, 28, 39, 8.2, 2.1);
+drawCypress(0.812, 30, 39, 6.8, 0.5);
+drawCypress(0.848, 28, 28, 6.0, 1.2);
+
+// Rich rounded garden hedges/shrubs flanking mansion, fountain & gazebo
+for sh = 0, 5 {
+    let sx = X(0.422); let su = 34; let sr = 10.5 * s;
+    if (sh == 1) { sx = X(0.625); su = 34; sr = 10.0 * s; }
+    if (sh == 2) { sx = X(0.845); su = 34; sr = 11.5 * s; }
+    if (sh == 3) { sx = X(0.885); su = 32; sr = 10.0 * s; }
+    if (sh == 4) { sx = X(0.975); su = 34; sr = 12.0 * s; }
+    if (sh == 5) { sx = X(0.025); su = 36; sr = 11.5 * s; }
+    fillEllipse(nearShrub, sx - sr, Y(su) - sr * 0.72, sr * 2.0, sr * 1.44);
+    fillEllipse(shrubHi, sx - sr * 0.72, Y(su) - sr * 0.78, sr * 1.32, sr * 0.95);
+    drawArc(inkSoft, 0.42 * s, sx - sr, Y(su) - sr * 0.72, sr * 2.0, sr * 1.44, 185, 170);
+}
+
+// =========================================================================
+// 2. Grand Single-Story French Chateau Mansion (0.068..0.408 — EXACT!)
+// =========================================================================
+let mL = X(0.068);
+let mR = X(0.408);
+let mW = mR - mL;
+let mBotY = Y(35);
+let mTopY = Y(60);
+let mH = mBotY - mTopY;
+let rfTopY = Y(78);
+
+// Far-right recessed side annex peeking cleanly past right corner (0.408..0.432)
+fillGradRect(creamM, creamD, mR - 1 * s, Y(54), X(0.432) - mR + 1 * s, mBotY - Y(54));
+fillPoly(slateD, mR - 1 * s, Y(54), X(0.420), Y(60), X(0.435), Y(54));
+drawRect(ink, 0.55 * s, mR - 1 * s, Y(54), X(0.432) - mR + 1 * s, mBotY - Y(54));
+
+// Soft cast ground shadow under chateau
+fillEllipse(shadowC, mL - 2 * s, mBotY - 1.5 * s, mW + 8 * s, 4.0 * s);
+
+// Twin tall cream chimneys with 3 terracotta pots each!
+for ch = 0, 1 {
+    let chX = X(0.180); let chW = X(0.208) - X(0.180);
+    if (ch == 1) { chX = X(0.296); chW = X(0.328) - X(0.296); }
+    fillGradRect(creamL, creamM, chX, Y(87), chW, Y(76) - Y(87));
+    fillRect(creamL, chX - 0.8 * s, Y(88.2), chW + 1.6 * s, U(1.6));
+    drawRect(ink, 0.58 * s, chX, Y(87), chW, Y(76) - Y(87));
+    drawRect(ink, 0.52 * s, chX - 0.8 * s, Y(88.2), chW + 1.6 * s, U(1.6));
+    for pt = 0, 2 {
+        let ptx = chX + chW * (0.18 + pt * 0.30);
+        fillRect(potC, ptx - 0.7 * s, Y(91.5), 1.4 * s, Y(88.2) - Y(91.5));
+        drawRect(ink, 0.35 * s, ptx - 0.7 * s, Y(91.5), 1.4 * s, Y(88.2) - Y(91.5));
+    }
+    if (ch == 0 && (nMix > 0.25 || snowy)) {
+        for sm = 0, 2 {
+            let smT = mod(time * 0.32 + sm * 0.33, 1.0);
+            fillEllipse(rgba(232, 236, 244, (1.0 - smT) * 95), chX + chW * 0.4 + smT * 4.5 * s, Y(93 + smT * 10), (2.4 + smT * 2.8) * s, (1.8 + smT * 2.0) * s);
+        }
+    }
+}
+
+// Flat upper mansard cap + hipped blue-slate mansard roof with crisp shingle courses
+fillRect(slateD, X(0.118), Y(80.5), X(0.360) - X(0.118), Y(78) - Y(80.5));
+pathBegin();
+pathMove(mL - 1.5 * s, mTopY);
+pathLine(X(0.114), rfTopY);
+pathLine(X(0.364), rfTopY);
+pathLine(mR + 2.0 * s, mTopY);
+pathClose();
+pathFillGrad(slateL, slateD, mL, rfTopY, mL, mTopY);
+for sr = 1, 4 {
+    let st = sr / 5;
+    let syR = lerp(mTopY, rfTopY, st);
+    drawLine(withAlpha(slateD, 155), 0.45 * s, lerp(mL - 1.0 * s, X(0.114), st), syR, lerp(mR + 1.5 * s, X(0.364), st), syR);
+}
+pathStroke(ink, 0.70 * s);
+drawLineCap(bc(rgb(206, 218, 228), rgb(216, 200, 188), rgb(118, 128, 146)), 0.9 * s, X(0.114), rfTopY, X(0.364), rfTopY);
+if (snowy) {
+    drawLineCap(rgba(244, 250, 255, 238), 2.2 * s, X(0.114), rfTopY, X(0.364), rfTopY);
+    drawLineCap(rgba(244, 250, 255, 225), 1.8 * s, mL - 1.5 * s, mTopY, X(0.114), rfTopY);
+    drawLineCap(rgba(244, 250, 255, 225), 1.8 * s, X(0.364), rfTopY, mR + 2.0 * s, mTopY);
+}
+
+// 2 Ornate Arched Dormer Windows nestled cleanly inside the blue-slate mansard roof
+for d = 0, 1 {
+    let dcx = X(0.160);
+    if (d == 1) { dcx = X(0.344); }
+    let dw = 5.4 * s; let dTop = Y(71.5); let dBot = Y(63.2);
+    fillRect(creamL, dcx - dw * 0.5, dTop, dw, dBot - dTop);
+    drawRect(ink, 0.50 * s, dcx - dw * 0.5, dTop, dw, dBot - dTop);
+    fillPoly(slateD, dcx - dw * 0.68, dTop + 0.4 * s, dcx, dTop - U(3.6), dcx + dw * 0.68, dTop + 0.4 * s);
+    drawPoly(ink, 0.52 * s, dcx - dw * 0.68, dTop + 0.4 * s, dcx, dTop - U(3.6), dcx + dw * 0.68, dTop + 0.4 * s);
+    fillGradRect(winHi, winMid, dcx - dw * 0.28, dTop + U(1.4), dw * 0.56, dBot - dTop - U(2.2));
+    drawLine(oakD, 0.38 * s, dcx, dTop + U(1.4), dcx, dBot - U(0.8));
+    drawRect(ink, 0.40 * s, dcx - dw * 0.28, dTop + U(1.4), dw * 0.56, dBot - dTop - U(2.2));
+}
+
+// Cream-sandstone main ground-floor facade with ashlar masonry courses & cornice
+fillGradRect(creamL, creamM, mL, mTopY, mW, mH);
+for ac = 1, 5 {
+    let ay = lerp(mTopY, mBotY, ac / 6);
+    drawLine(withAlpha(creamD, 118), 0.38 * s, mL + 0.5 * s, ay, mR - 0.5 * s, ay);
+}
+fillRect(creamL, mL - 1.6 * s, mTopY - U(1.8), mW + 3.2 * s, U(2.2));
+drawRect(ink, 0.60 * s, mL - 1.6 * s, mTopY - U(1.8), mW + 3.2 * s, U(2.2));
+drawRect(ink, 0.68 * s, mL, mTopY, mW, mH);
+
+// Arched French Windows with sage-green LOUVERED shutters!
+fn drawLouveredWin(wcx, wBotU, wTopU, ww) {
+    let wyT = Y(wTopU); let wyB = Y(wBotU); let wh = wyB - wyT;
+    let wx = wcx - ww * 0.5;
+    let shW = ww * 0.36;
+    if (nMix > 0.18 || gMix > 0.25) {
+        fillGradEllipse(rgba(255, 206, 86, 62 * winA), rgba(255, 148, 36, 0), wx - 2.6 * s, wyT - 1.8 * s, ww + 5.2 * s, wh + 3.6 * s);
+    }
+    // Left & right sage-green louvered shutters
+    fillRect(shutL, wx - shW - 0.2 * s, wyT + ww * 0.24, shW, wh - ww * 0.24);
+    fillRect(shutL, wx + ww + 0.2 * s, wyT + ww * 0.24, shW, wh - ww * 0.24);
+    for lv = 1, 5 {
+        let lvy = lerp(wyT + ww * 0.28, wyB - 0.5 * s, lv / 6);
+        drawLine(shutD, 0.34 * s, wx - shW, lvy, wx - 0.4 * s, lvy);
+        drawLine(shutD, 0.34 * s, wx + ww + 0.4 * s, lvy, wx + ww + shW, lvy);
+    }
+    drawRect(ink, 0.42 * s, wx - shW - 0.2 * s, wyT + ww * 0.24, shW, wh - ww * 0.24);
+    drawRect(ink, 0.42 * s, wx + ww + 0.2 * s, wyT + ww * 0.24, shW, wh - ww * 0.24);
+    // Glowing arched window panes
+    pathBegin();
+    pathArc(wx, wyT, ww, ww * 0.85, 180, 180);
+    pathLine(wx + ww, wyB); pathLine(wx, wyB); pathClose();
+    pathFillGrad(winHi, winMid, wx, wyT, wx, wyB);
+    pathStroke(ink, 0.54 * s);
+    drawLine(oakD, 0.40 * s, wcx, wyT + 0.4 * s, wcx, wyB);
+    drawLine(oakD, 0.40 * s, wx, wyT + wh * 0.38, wx + ww, wyT + wh * 0.38);
+    drawLine(oakD, 0.40 * s, wx, wyT + wh * 0.70, wx + ww, wyT + wh * 0.70);
+    // Stone keystone & sill
+    fillRect(creamL, wcx - ww * 0.14, wyT - U(1.2), ww * 0.28, U(1.8));
+    fillRect(creamL, wx - 1.0 * s, wyB, ww + 2.0 * s, U(1.4));
+    drawRect(inkSoft, 0.38 * s, wx - 1.0 * s, wyB, ww + 2.0 * s, U(1.4));
+}
+drawLouveredWin(X(0.104), 40, 56.5, 5.2 * s);
+drawLouveredWin(X(0.164), 40, 57.5, 5.8 * s);
+drawLouveredWin(X(0.358), 40, 57.5, 5.8 * s);
+
+// Central Projecting Grand Portico (0.205..0.318 — EXACT!)
+let pL = X(0.204); let pR = X(0.318); let pW = pR - pL; let pCX = (pL + pR) * 0.5;
+// Triangular pediment + inner molding + circular carved rosette medallion!
+fillRect(rgba(22, 18, 20, 34), pL + 1.5 * s, Y(58), pW + 1.5 * s, mBotY - Y(58));
+fillPoly(creamL, pL - 2.0 * s, Y(59), pCX, Y(76.5), pR + 2.0 * s, Y(59));
+drawPoly(ink, 0.72 * s, pL - 2.0 * s, Y(59), pCX, Y(76.5), pR + 2.0 * s, Y(59));
+drawPoly(inkSoft, 0.48 * s, pL + 2.2 * s, Y(60.5), pCX, Y(73.8), pR - 2.2 * s, Y(60.5));
+// Carved rosette oculus medallion centered inside pediment
+fillEllipse(creamM, pCX - 2.4 * s, Y(66.5) - 2.4 * s, 4.8 * s, 4.8 * s);
+drawEllipse(ink, 0.48 * s, pCX - 2.4 * s, Y(66.5) - 2.4 * s, 4.8 * s, 4.8 * s);
+drawEllipse(inkSoft, 0.35 * s, pCX - 1.3 * s, Y(66.5) - 1.3 * s, 2.6 * s, 2.6 * s);
+// Entablature beam under pediment
+fillRect(creamL, pL - 1.6 * s, Y(59.2), pW + 3.2 * s, U(3.2));
+drawRect(ink, 0.58 * s, pL - 1.6 * s, Y(59.2), pW + 3.2 * s, U(3.2));
+// Recessed portico interior + grand arched double oak door
+fillRect(creamD, pL, Y(56.2), pW, mBotY - Y(56.2));
+let dL = X(0.240); let dR = X(0.282); let dW = dR - dL;
+pathBegin();
+pathArc(dL, Y(53.0), dW, dW * 0.72, 180, 180);
+pathLine(dR, mBotY); pathLine(dL, mBotY); pathClose();
+pathFillGrad(oakL, oakM, dL, Y(53), dL, mBotY); pathStroke(ink, 0.58 * s);
+drawLine(oakD, 0.52 * s, (dL + dR) * 0.5, Y(52.5), (dL + dR) * 0.5, mBotY);
+drawLine(oakD, 0.45 * s, dL + 0.4 * s, Y(47.5), dR - 0.4 * s, Y(47.5));
+// Brass doorknobs
+fillEllipse(rgb(238, 198, 96), (dL + dR) * 0.5 - 1.0 * s, Y(42), 0.8 * s, 0.8 * s);
+fillEllipse(rgb(238, 198, 96), (dL + dR) * 0.5 + 0.2 * s, Y(42), 0.8 * s, 0.8 * s);
+// Twin glowing wrought-iron wall sconces flanking oak door
+for sc = 0, 1 {
+    let scX = X(0.224);
+    if (sc == 1) { scX = X(0.298); }
+    fillGradEllipse(rgba(255, 212, 86, 108 * winA), rgba(255, 146, 28, 0), scX - 5 * s, Y(52), 10 * s, 10 * s);
+    fillRect(winHi, scX - 0.9 * s, Y(49.5), 1.8 * s, U(3.2));
+    drawRect(ink, 0.40 * s, scX - 0.9 * s, Y(49.5), 1.8 * s, U(3.2));
+}
+// 4 Paired fluted classical columns (2 left, 2 right)
 for col = 0, 3 {
-    let cx = portX + col * (portW - 2 * s) / 3;
-    fillRect(trimC, cx, mBase - mh * 0.50, 2 * s, mh * 0.50);
-    drawRect(outC, 0.85 * s, cx, mBase - mh * 0.50, 2 * s, mh * 0.50);
+    let cxF = 0.210;
+    if (col == 1) { cxF = 0.228; }
+    if (col == 2) { cxF = 0.294; }
+    if (col == 3) { cxF = 0.312; }
+    let cx = X(cxF) - 1.0 * s;
+    fillGradRect(creamL, creamM, cx, Y(56.2), 2.0 * s, mBotY - Y(56.2));
+    drawLine(inkSoft, 0.34 * s, cx + 1.0 * s, Y(54.8), cx + 1.0 * s, Y(36.2));
+    fillRect(creamL, cx - 0.5 * s, Y(56.2), 3.0 * s, U(1.6));
+    fillRect(creamL, cx - 0.5 * s, Y(36.4), 3.0 * s, U(1.6));
+    drawRect(ink, 0.48 * s, cx, Y(56.2), 2.0 * s, mBotY - Y(56.2));
 }
-fillEllipse(rgba(255, 218, 108, 235), portX + 2.8 * s, mBase - mh * 0.28, 2.4 * s, 3.2 * s);
-fillEllipse(rgba(255, 218, 108, 235), portX + portW - 5.2 * s, mBase - mh * 0.28, 2.4 * s, 3.2 * s);
-let uLeaf = bc(rgb(44, 104, 42), rgb(18, 44, 28));
-let uRose = bc(rgb(224, 68, 72), rgb(134, 40, 46));
-for u = 0, 1 {
-    let ux = ox + W * lerp(0.194, 0.298, u);
-    fillRect(trimC, ux - 2.4 * s, mBase - 2.5 * s, 4.8 * s, 3 * s);
-    fillEllipse(uLeaf, ux - 3.6 * s, mBase - 7.8 * s, 7.2 * s, 5.8 * s);
-    fillEllipse(uRose, ux - 2 * s, mBase - 6.8 * s, 1.8 * s, 1.8 * s);
-    fillEllipse(uRose, ux + 0.4 * s, mBase - 5.6 * s, 1.8 * s, 1.8 * s);
+// Wide sweeping limestone entrance stairs (4 steps down to green lawn!)
+for st = 0, 3 {
+    let sL = X(0.212 - st * 0.004);
+    let sR = X(0.326 + st * 0.008);
+    let syT = Y(35.0 - st * 2.2);
+    fillRect(creamL, sL, syT, sR - sL, U(2.3));
+    drawRect(inkSoft, 0.42 * s, sL, syT, sR - sL, U(2.3));
 }
+// Twin carved stone rose urns flanking entrance stairs (exact positions!)
+drawCarvedUrn(X(0.216), Y(35.2), 0.90);
+drawCarvedUrn(X(0.330), Y(35.2), 0.90);
 
-// 4. Right White & Sage-Green Rose Gazebo (cx = 0.865)
-let gx = ox + W * 0.865; let gw = W * 0.155; let gBase = my - 16.5 * s; let pH = 18 * s;
-let gStn = bc(rgb(232, 220, 194), rgb(88, 86, 94));
-fillRect(gStn, gx - gw * 0.50, gBase - 2.6 * s, gw, 3 * s);
-if (nightMix > 0.1) { fillEllipse(rgba(255, 206, 108, 110 * nightMix), gx - gw * 0.35, gBase - pH, gw * 0.70, pH * 0.85); }
-let gWB = bc(rgba(206, 196, 178, 235), rgba(92, 90, 98, 235));
-fillRect(gWB, gx - gw * 0.28, gBase - pH - 1.5 * s, 1.8 * s, pH * 0.85);
-fillRect(gWB, gx + gw * 0.28 - 1.8 * s, gBase - pH - 1.5 * s, 1.8 * s, pH * 0.85);
-let bncC = bc(rgba(146, 92, 54, 245), rgba(62, 42, 34, 245));
-fillRect(bncC, gx - gw * 0.24, gBase - 8 * s, gw * 0.48, 2.8 * s);
-fillRect(bncC, gx - gw * 0.26, gBase - 5.2 * s, gw * 0.52, 2 * s);
-let gWh = bc(rgb(248, 240, 224), rgb(128, 126, 134));
+// =========================================================================
+// 3. Ornate Victorian Dome Gazebo (cx = 0.728 — EXACT!)
+// =========================================================================
+let gCX = X(0.728); let gW = X(0.808) - X(0.648);
+let gBaseY = Y(25.5); let gCornY = Y(50.5); let gColH = gBaseY - gCornY;
+// Soft cast ground shadow under gazebo
+fillEllipse(shadowC, gCX - gW * 0.56, gBaseY - 1.2 * s, gW * 1.12, 3.8 * s);
+// Stepped circular cream stone base
+for sg = 0, 2 {
+    let swG = gW * (0.94 + sg * 0.08);
+    fillRect(creamL, gCX - swG * 0.5, gBaseY - U(3.6) + sg * U(1.4), swG, U(1.6));
+    drawRect(inkSoft, 0.40 * s, gCX - swG * 0.5, gBaseY - U(3.6) + sg * U(1.4), swG, U(1.6));
+}
+if (nMix > 0.12 || gMix > 0.22) {
+    fillGradEllipse(rgba(255, 206, 98, 128 * winA), rgba(255, 146, 36, 0), gCX - gW * 0.42, gCornY, gW * 0.84, gColH * 0.92);
+}
+// Curved ornate golden-oak Victorian bench with scrolled backrest inside gazebo
+fillRoundRect(oakL, gCX - gW * 0.22, Y(35.8), gW * 0.44, U(6.4), 1.4 * s);
+drawArc(oakD, 0.55 * s, gCX - gW * 0.18, Y(35.0), gW * 0.36, U(3.6), 180, 180);
+drawLine(oakD, 0.45 * s, gCX - gW * 0.12, Y(35.0), gCX - gW * 0.12, Y(31.4));
+drawLine(oakD, 0.45 * s, gCX, Y(35.2), gCX, Y(31.4));
+drawLine(oakD, 0.45 * s, gCX + gW * 0.12, Y(35.0), gCX + gW * 0.12, Y(31.4));
+fillRect(oakM, gCX - gW * 0.25, Y(31.2), gW * 0.50, U(2.4));
+drawRoundRect(ink, 0.46 * s, gCX - gW * 0.22, Y(35.8), gW * 0.44, U(6.4), 1.4 * s);
+// Low side balustrades inside left & right gazebo bays
+for sb = 0, 1 {
+    let bxL = gCX - gW * 0.42;
+    if (sb == 1) { bxL = gCX + gW * 0.24; }
+    fillRect(creamL, bxL, Y(32.5), gW * 0.18, U(1.4));
+    drawRect(inkSoft, 0.36 * s, bxL, Y(32.5), gW * 0.18, U(1.4));
+    for gb = 0, 2 {
+        fillRect(creamM, bxL + gW * (0.03 + gb * 0.055), Y(31.2), 1.0 * s, U(5.2));
+    }
+}
+// 4 Carved white gazebo columns + spiraling climbing pink roses
 for p = 0, 3 {
-    let px = gx - gw * 0.44 + p * (gw * 0.88 / 3);
-    fillRect(gWh, px - 1.1 * s, gBase - pH - 2.2 * s, 2.2 * s, pH);
-    drawRect(outC, 0.85 * s, px - 1.1 * s, gBase - pH - 2.2 * s, 2.2 * s, pH);
+    let pxF = 0.658;
+    if (p == 1) { pxF = 0.684; }
+    if (p == 2) { pxF = 0.772; }
+    if (p == 3) { pxF = 0.798; }
+    let px = X(pxF) - 1.0 * s;
+    fillGradRect(creamL, creamM, px, gCornY, 2.0 * s, gColH);
+    drawRect(ink, 0.46 * s, px, gCornY, 2.0 * s, gColH);
+    if (p == 0 || p == 3) {
+        for r = 0, 3 {
+            let ryR = gCornY + U(3.5 + r * 4.2);
+            drawFivePetalFlower(px + 1.0 * s, ryR, 1.8 * s, pkMid, pkHi);
+        }
+    }
 }
-pathBegin(); pathArc(gx - gw * 0.52, gBase - pH - 15 * s, gw * 1.04, 25.5 * s, 180, 180); pathClose();
-pathFillGrad(bc(rgb(122, 166, 118), rgb(42, 68, 52)), bc(rgb(86, 128, 86), rgb(28, 48, 38)), gx, gBase - pH - 15 * s, gx, gBase - pH);
-pathStroke(outC, 0.85 * s);
-let ribC = bc(rgba(56, 88, 58, 115), rgba(22, 36, 30, 115));
+// Delicate arched cream filigree spandrels connecting columns smoothly under cornice
+fillRect(creamL, gCX - gW * 0.52, gCornY - U(2.4), gW * 1.04, U(3.0));
+drawRect(ink, 0.56 * s, gCX - gW * 0.52, gCornY - U(2.4), gW * 1.04, U(3.0));
+for ar = 0, 2 {
+    let ax = gCX - gW * 0.42 + ar * gW * 0.28;
+    let aw = gW * 0.28;
+    drawBezier(creamL, 1.3 * s, ax, gCornY + U(5.2), ax + aw * 0.18, gCornY + U(0.8), ax + aw * 0.82, gCornY + U(0.8), ax + aw, gCornY + U(5.2));
+    drawBezier(inkSoft, 0.42 * s, ax, gCornY + U(5.2), ax + aw * 0.18, gCornY + U(0.8), ax + aw * 0.82, gCornY + U(0.8), ax + aw, gCornY + U(5.2));
+}
+// Hanging golden lantern dead-center inside dome!
+drawLine(ironC, 0.55 * s, gCX, gCornY + U(0.6), gCX, Y(44.2));
+fillGradEllipse(rgba(255, 212, 86, 138 * winA), rgba(255, 138, 28, 0), gCX - 7.5 * s, Y(46), 15 * s, 15 * s);
+fillGradRect(winHi, winMid, gCX - 1.5 * s, Y(44.2), 3.0 * s, U(4.8));
+drawRect(ink, 0.44 * s, gCX - 1.5 * s, Y(44.2), 3.0 * s, U(4.8));
+// Scalloped sage-green / copper-patina ribbed dome + tall spire finial!
+pathBegin();
+pathArc(gCX - gW * 0.53, Y(69.5), gW * 1.06, (gCornY - U(2.0) - Y(69.5)) * 2.0, 180, 180);
+pathClose();
+pathFillGrad(domeL, domeD, gCX, Y(69.5), gCX, gCornY - U(2.0));
+pathStroke(ink, 0.72 * s);
 for rb = -2, 2 {
-    if (rb == 0) { drawLine(ribC, 0.75 * s, gx, gBase - pH - 15 * s, gx, gBase - pH - 2.2 * s); }
-    else { drawBezier(ribC, 0.75 * s, gx, gBase - pH - 15 * s, gx + rb * gw * 0.12, gBase - pH - 12 * s, gx + rb * gw * 0.21, gBase - pH - 7.5 * s, gx + rb * gw * 0.21, gBase - pH - 2.2 * s); }
-}
-fillEllipse(gWh, gx - 1.8 * s, gBase - pH - 18 * s, 3.6 * s, 3.2 * s);
-if (snowy) { drawArc(rgba(244, 250, 255, 232), 2.5 * s, gx - gw * 0.48, gBase - pH - 14.5 * s, gw * 0.96, 24 * s, 200, 140); }
-let gR1 = bc(rgb(244, 134, 156), rgb(152, 74, 96));
-let gR2 = bc(rgb(252, 182, 196), rgb(178, 108, 124));
-let gLf = bc(rgba(58, 118, 52, 245), rgba(22, 54, 34, 245));
-for r = 0, 10 {
-    let t = r / 10; let rx = gx - gw * 0.46 + t * gw * 0.92; let ry = gBase - pH - 2 * s + sin(t * pi()) * 2 * s;
-    fillEllipse(gLf, rx - 2.4 * s, ry - 1.6 * s, 4.8 * s, 3.4 * s);
-    if (r % 2 == 0) { fillEllipse(gR1, rx - 1.8 * s, ry - 1.4 * s, 3.4 * s, 3.2 * s); }
-    else { fillEllipse(gR2, rx - 1.8 * s, ry - 1.4 * s, 3.4 * s, 3.2 * s); }
-}
-for sd = 0, 1 {
-    let px = gx + lerp(-1, 1, sd) * gw * 0.44;
-    for r = 0, 3 {
-        let ry = gBase - pH + 1.5 * s + r * 3.6 * s;
-        fillEllipse(gLf, px - 2 * s, ry - 1.2 * s, 4 * s, 2.6 * s);
-        if (r % 2 == 0) { fillEllipse(gR1, px - 1.5 * s, ry - 1 * s, 3 * s, 2.6 * s); }
-        else { fillEllipse(gR2, px - 1.5 * s, ry - 1 * s, 3 * s, 2.6 * s); }
+    if (rb == 0) {
+        drawLine(inkSoft, 0.55 * s, gCX, Y(69.5), gCX, gCornY - U(2.0));
+    } else {
+        drawBezier(inkSoft, 0.48 * s, gCX, Y(69.5), gCX + rb * gW * 0.11, Y(64.5), gCX + rb * gW * 0.21, Y(57.5), gCX + rb * gW * 0.21, gCornY - U(2.0));
     }
 }
-fillEllipse(gLf, gx - gw * 0.46, gBase - 4.2 * s, 5.2 * s, 4.5 * s);
-fillEllipse(gLf, gx + gw * 0.46 - 5.2 * s, gBase - 4.2 * s, 5.2 * s, 4.5 * s);
-for u = 0, 1 {
-    let ux = ox + W * lerp(0.770, 0.946, u);
-    fillRect(gStn, ux - 2.4 * s, gBase - 3.5 * s, 4.8 * s, 3.5 * s);
-    fillEllipse(gLf, ux - 3.6 * s, gBase - 7.8 * s, 7.2 * s, 4.5 * s);
-    fillEllipse(gR1, ux - 2.2 * s, gBase - 7.5 * s, 2.2 * s, 2.2 * s);
-    fillEllipse(gR2, ux + 0.2 * s, gBase - 7.2 * s, 2.2 * s, 2.2 * s);
+// Ornate turned spire finial
+fillEllipse(creamL, gCX - 2.0 * s, Y(72.5), 4.0 * s, U(3.6));
+drawEllipse(ink, 0.48 * s, gCX - 2.0 * s, Y(72.5), 4.0 * s, U(3.6));
+fillPoly(creamL, gCX - 1.0 * s, Y(72.0), gCX, Y(79.5), gCX + 1.0 * s, Y(72.0));
+drawPoly(ink, 0.45 * s, gCX - 1.0 * s, Y(72.0), gCX, Y(79.5), gCX + 1.0 * s, Y(72.0));
+if (snowy) {
+    drawArc(rgba(244, 250, 255, 234), 2.3 * s, gCX - gW * 0.48, Y(69.0), gW * 0.96, (gCornY - U(2.0) - Y(69.5)) * 1.9, 200, 140);
+}
+// Flanking stone pedestal urns with pink roses!
+for pu = 0, 1 {
+    let pxU = X(0.630);
+    if (pu == 1) { pxU = X(0.842); }
+    fillRect(creamL, pxU - 3.6 * s, Y(32.5), 7.2 * s, Y(25.5) - Y(32.5));
+    drawRect(ink, 0.45 * s, pxU - 3.6 * s, Y(32.5), 7.2 * s, Y(25.5) - Y(32.5));
+    drawCarvedUrn(pxU, Y(32.5), 0.72);
 }
 
-// 5. Grand Centerpiece 3-Tier Sculpted Stone Fountain
-let fBase = my - 13.5 * s;
-let stnB = bc(rgb(236, 218, 186), rgb(108, 106, 118));
-let stnHi = bc(rgb(250, 238, 214), rgb(134, 132, 146));
-let stnSh = bc(rgb(202, 180, 144), rgb(76, 76, 88));
-fillEllipse(rgba(16, 22, 18, 65), fx - basinW * 0.53, fBase - 2.6 * s, basinW * 1.06, 6.2 * s);
-fillEllipse(stnSh, fx - basinW * 0.5, fBase - 5.2 * s, basinW, 8.2 * s);
-drawEllipse(outC, 0.85 * s, fx - basinW * 0.5, fBase - 5.2 * s, basinW, 8.2 * s);
-fillEllipse(stnB, fx - basinW * 0.485, fBase - 5.4 * s, basinW * 0.97, 6.6 * s);
-fillEllipse(bc(rgba(48, 146, 216, 248), rgba(34, 108, 182, 248)), fx - basinW * 0.44, fBase - 4.7 * s, basinW * 0.88, 5.2 * s);
-if (nightMix > 0.1 || clickEnv > 0.05) {
-    fillEllipse(rgba(118, 226, 255, clamp(110 * nightMix + 75 * clickEnv, 0, 185)), fx - basinW * 0.34, fBase - 4.2 * s, basinW * 0.68, 4.2 * s);
+// =========================================================================
+// 4. Wide Oval Reflecting Pool & Sculpted Baroque 3-Tier Fountain (cx = 0.506)
+// =========================================================================
+let fCX = X(0.506);
+let pRimW = X(0.744) - X(0.268);
+let pRimH = U(9.2);
+// Soft stone plaza apron surrounding pool
+fillEllipse(plazaC, fCX - pRimW * 0.54, Y(25.8), pRimW * 1.08, U(11.0));
+drawEllipse(inkSoft, 0.42 * s, fCX - pRimW * 0.54, Y(25.8), pRimW * 1.08, U(11.0));
+// Carved double-ring cream stone rim & bright cyan-blue pool water!
+fillEllipse(creamD, fCX - pRimW * 0.5, Y(24.6), pRimW, pRimH);
+drawEllipse(ink, 0.65 * s, fCX - pRimW * 0.5, Y(24.6), pRimW, pRimH);
+fillEllipse(creamL, fCX - pRimW * 0.486, Y(25.0), pRimW * 0.972, pRimH * 0.80);
+fillGradEllipse(poolL, poolD, fCX - pRimW * 0.460, Y(24.0), pRimW * 0.920, pRimH * 0.68);
+drawEllipse(inkSoft, 0.42 * s, fCX - pRimW * 0.460, Y(24.0), pRimW * 0.920, pRimH * 0.68);
+// Notched green lily pads & pink lotus flowers on left & right!
+for lp = 0, 3 {
+    let lxP = X(0.352); let lyP = Y(20.6); let lrP = 5.4 * s;
+    if (lp == 1) { lxP = X(0.388); lyP = Y(19.6); lrP = 4.6 * s; }
+    if (lp == 2) { lxP = X(0.625); lyP = Y(20.0); lrP = 4.8 * s; }
+    if (lp == 3) { lxP = X(0.664); lyP = Y(20.8); lrP = 5.2 * s; }
+    fillEllipse(leafMid, lxP - lrP, lyP - 1.2 * s, lrP * 2.0, 2.4 * s);
+    drawEllipse(inkSoft, 0.30 * s, lxP - lrP, lyP - 1.2 * s, lrP * 2.0, 2.4 * s);
 }
-fn flCol(idx) {
-    let m = idx % 7;
-    if (m == 0) { return bc(rgb(226, 62, 74), rgb(128, 36, 48)); }
-    if (m == 1) { return bc(rgb(246, 134, 152), rgb(148, 68, 92)); }
-    if (m == 2) { return bc(rgb(242, 118, 52), rgb(138, 66, 36)); }
-    if (m == 3) { return bc(rgb(248, 210, 58), rgb(146, 124, 42)); }
-    if (m == 4) { return bc(rgb(158, 112, 222), rgb(78, 56, 128)); }
-    if (m == 5) { return bc(rgb(88, 162, 242), rgb(46, 90, 152)); }
-    return bc(rgb(248, 246, 236), rgb(148, 150, 162));
+drawFivePetalFlower(X(0.376), Y(21.4), 2.4 * s, pkMid, pkHi);
+drawFivePetalFlower(X(0.632), Y(21.0), 2.0 * s, pkMid, pkHi);
+
+// Sculpted cream-sandstone 3-tier Baroque fountain!
+fillRect(creamD, fCX - 4.8 * s, Y(22.5), 9.6 * s, U(3.5));
+fillGradRect(creamL, creamD, fCX - 3.8 * s, Y(61.0), 7.6 * s, Y(22.0) - Y(61.0));
+drawLine(inkSoft, 0.42 * s, fCX - 1.6 * s, Y(59.0), fCX - 1.6 * s, Y(23.5));
+drawLine(inkSoft, 0.42 * s, fCX + 1.6 * s, Y(59.0), fCX + 1.6 * s, Y(23.5));
+drawRect(ink, 0.58 * s, fCX - 3.8 * s, Y(61.0), 7.6 * s, Y(22.0) - Y(61.0));
+
+fn drawScallopedBowl(bw, rimU, bhU) {
+    let rimY = Y(rimU); let bh = U(bhU);
+    pathBegin();
+    pathMove(fCX - bw * 0.5, rimY);
+    pathBezier(fCX - bw * 0.40, rimY + bh, fCX + bw * 0.40, rimY + bh, fCX + bw * 0.5, rimY);
+    pathClose();
+    pathFillGrad(creamM, creamD, fCX, rimY, fCX, rimY + bh);
+    pathStroke(ink, 0.58 * s);
+    // Subtle carved gadrooning flutes under bowl
+    for gf = -2, 2 {
+        drawLine(withAlpha(creamD, 140), 0.36 * s, fCX + gf * bw * 0.14, rimY + bh * 0.12, fCX + gf * bw * 0.08, rimY + bh * 0.85);
+    }
+    fillEllipse(creamL, fCX - bw * 0.5, rimY - U(1.6), bw, U(3.2));
+    drawEllipse(ink, 0.52 * s, fCX - bw * 0.5, rimY - U(1.6), bw, U(3.2));
 }
-let rimLf = bc(rgba(46, 108, 42, 248), rgba(18, 46, 28, 248));
-for rf = 0, 14 {
-    let ang = rf / 14 * pi();
-    let rx = fx - cos(ang) * basinW * 0.47; let ry = fBase - 1.3 * s + sin(ang) * 2.9 * s;
-    fillEllipse(rimLf, rx - 2.1 * s, ry - 1.2 * s, 4.2 * s, 2.4 * s);
-    fillEllipse(flCol((rf % 5) + lerp(0, 1, (rf % 5) == 0)), rx - 1.3 * s, ry - 0.9 * s, 2.5 * s, 2.1 * s);
-}
+drawScallopedBowl(37 * s, 41.2, 7.6);
+drawScallopedBowl(23 * s, 52.6, 5.8);
+drawScallopedBowl(12.5 * s, 61.2, 4.2);
+// Ornate turned finial crown (y = 62..69)
+fillEllipse(creamL, fCX - 2.2 * s, Y(67.2), 4.4 * s, U(4.6));
+drawEllipse(ink, 0.50 * s, fCX - 2.2 * s, Y(67.2), 4.4 * s, U(4.6));
+fillEllipse(creamL, fCX - 1.1 * s, Y(69.5), 2.2 * s, U(2.4));
+
+// Silky multi-strand glistening cascading waterfall curtains (continuous rim -> bowl -> pool!)
 if (!snowy) {
-    for rp = 0, 1 {
-        let rip = mod(time * 0.95 + rp * 0.5, 1.0);
-        let rw = basinW * (0.24 + rip * 0.54);
-        drawEllipse(rgba(206, 244, 255, (1 - rip) * 165), 0.9 * s, fx - rw * 0.5, fBase - 3.3 * s, rw, 2.8 * s);
+    let fBoost = 1.0 + sin(state.fountBurstU * 3.14159) * 0.65 + hoverMix * 0.18;
+    let wSh = rgba(164, 226, 255, 198);
+    let wHi = rgba(248, 253, 255, 232);
+    // Delicate top arched sprays dropping cleanly onto Tier 3 bowl
+    drawBezier(wHi, 1.3 * s, fCX, Y(65.2), fCX - 2.4 * s, Y(69.0 + 1.8 * fBoost), fCX - 4.8 * s, Y(65.6), fCX - 5.2 * s, Y(61.0));
+    drawBezier(wHi, 1.3 * s, fCX, Y(65.2), fCX + 2.4 * s, Y(69.0 + 1.8 * fBoost), fCX + 4.8 * s, Y(65.6), fCX + 5.2 * s, Y(61.0));
+    // Silky continuous cascading water strands from EVERY bowl rim straight into the bowl/pool below!
+    for ws = 0, 4 {
+        let uW = (ws - 2.0) / 2.0;
+        let shO = sin(state.waterPh * 2.2 + ws * 1.4) * 0.25 * s;
+        // Tier 3 -> Tier 2
+        drawBezier(wSh, 0.95 * s, fCX + uW * 5.0 * s, Y(61.0), fCX + uW * 7.6 * s, Y(61.2), fCX + uW * 8.4 * s, Y(56.5), fCX + uW * 8.6 * s, Y(52.4));
+        // Tier 2 -> Tier 1
+        drawBezier(wSh, 1.05 * s, fCX + uW * 9.8 * s, Y(52.2), fCX + uW * 13.8 * s, Y(52.2), fCX + uW * 14.8 * s, Y(46.2), fCX + uW * 15.2 * s, Y(41.0));
+        // Tier 1 -> Wide Reflecting Pool
+        drawBezier(wSh, 1.15 * s, fCX + uW * 15.8 * s, Y(40.8), fCX + uW * 20.6 * s + shO, Y(40.4), fCX + uW * 22.8 * s, Y(30.5), fCX + uW * 23.4 * s, Y(21.0));
+        drawBezier(wHi, 0.60 * s, fCX + uW * 15.5 * s, Y(40.8), fCX + uW * 20.2 * s + shO, Y(40.4), fCX + uW * 22.2 * s, Y(30.5), fCX + uW * 22.8 * s, Y(21.0));
     }
-}
-fillRect(stnSh, fx - 4.4 * s, fBase - 7.5 * s, 8.8 * s, 4.5 * s);
-fillRect(stnB, fx - 3.4 * s, fBase - 31 * s, 6.8 * s, 27.5 * s);
-fillRect(stnHi, fx - 1.4 * s, fBase - 31 * s, 2 * s, 27.5 * s);
-drawRect(outC, 0.85 * s, fx - 3.4 * s, fBase - 31 * s, 6.8 * s, 27.5 * s);
-fillEllipse(stnSh, fx - 18 * s, fBase - 14.5 * s, 36 * s, 6 * s);
-fillEllipse(stnB, fx - 18 * s, fBase - 15.8 * s, 36 * s, 5.2 * s);
-drawEllipse(outC, 0.85 * s, fx - 18 * s, fBase - 15.8 * s, 36 * s, 5.2 * s);
-fillEllipse(stnSh, fx - 12 * s, fBase - 22.8 * s, 24 * s, 4.6 * s);
-fillEllipse(stnB, fx - 12 * s, fBase - 23.8 * s, 24 * s, 4.2 * s);
-drawEllipse(outC, 0.85 * s, fx - 12 * s, fBase - 23.8 * s, 24 * s, 4.2 * s);
-fillEllipse(stnB, fx - 6.8 * s, fBase - 30.2 * s, 13.6 * s, 3.4 * s);
-drawEllipse(outC, 0.85 * s, fx - 6.8 * s, fBase - 30.2 * s, 13.6 * s, 3.4 * s);
-fillEllipse(stnHi, fx - 2.2 * s, fBase - 34 * s, 4.4 * s, 4.4 * s);
-
-if (!snowy) {
-    let boost = (1 + hoverMix * 0.28) + clickEnv * 0.90;
-    let tJet = 12 * boost * s + sin(time * 7) * 1.6 * s;
-    drawLineCap(rgba(118, 202, 255, 220), 2.6 * s, fx, fBase - 32 * s, fx, fBase - 32 * s - tJet * 0.85);
-    drawLineCap(rgba(226, 248, 255, 225), 1.2 * s, fx, fBase - 32 * s, fx, fBase - 32 * s - tJet * 0.80);
-    if (clickEnv > 0.05) { drawArc(rgba(255, 226, 148, 135 * clickEnv), 2.2 * s, fx - 14 * s, fBase - 35 * s - tJet, 28 * s, 16 * s, 195, 150); }
-    let jC = rgba(128, 206, 255, 235); let jH = rgba(226, 248, 255, 200);
-    drawArc(jC, 2 * s, fx - 6.5 * s, fBase - 32 * s - tJet * 0.55, 6.5 * s, tJet * 0.95, 180, 180);
-    drawArc(jC, 2 * s, fx, fBase - 32 * s - tJet * 0.55, 6.5 * s, tJet * 0.95, 180, 180);
-    drawArc(jC, 2 * s, fx - 11.5 * s, fBase - 29 * s, 6.5 * s, 10.5 * s, 180, 155);
-    drawArc(jC, 2 * s, fx + 5 * s, fBase - 29 * s, 6.5 * s, 10.5 * s, 205, 155);
-    drawArc(jC, 2 * s, fx - 17 * s, fBase - 22.5 * s, 7.5 * s, 12 * s, 180, 155);
-    drawArc(jC, 2 * s, fx + 9.5 * s, fBase - 22.5 * s, 7.5 * s, 12 * s, 205, 155);
-    drawArc(jC, 2 * s, fx - 24.5 * s, fBase - 14.2 * s, 12 * s, 14.5 * s, 180, 145);
-    drawArc(jC, 2 * s, fx + 12.5 * s, fBase - 14.2 * s, 12 * s, 14.5 * s, 215, 145);
-    drawArc(jH, 0.9 * s, fx - 24 * s, fBase - 14.2 * s, 11.5 * s, 14 * s, 180, 145);
-    drawArc(jH, 0.9 * s, fx + 12.5 * s, fBase - 14.2 * s, 11.5 * s, 14 * s, 215, 145);
-    let foamC = rgba(240, 250, 255, 165);
-    fillEllipse(foamC, fx - 25.5 * s, fBase - 3.2 * s, 5.5 * s, 2.2 * s);
-    fillEllipse(foamC, fx + 20 * s, fBase - 3.2 * s, 5.5 * s, 2.2 * s);
-    for dr = 0, 3 {
-        let dtt = mod(time * 1.8 + dr * 0.25, 1.0);
-        fillEllipse(foamC, fx + lerp(-1, 1, dr % 2) * (19 + dtt * 6) * s, fBase - 12 * s + dtt * dtt * 10 * s, 1.4 * s, 1.6 * s);
+    // Frothy sparkling white splash ring on pool surface
+    fillEllipse(rgba(244, 252, 255, 200), fCX - 25.5 * s, Y(21.6), 51.0 * s, U(3.0));
+    if (state.fountBurstU > 0.0) {
+        let ra = sin(state.fountBurstU * 3.14159) * 145.0;
+        drawArc(rgba(255, 168, 186, ra), 1.8 * s, fCX - 18 * s, Y(75), 36 * s, U(18), 195, 150);
+        drawArc(rgba(255, 234, 146, ra), 1.3 * s, fCX - 14 * s, Y(73), 28 * s, U(14), 195, 150);
     }
 }
 
-// 5b. Random Fountain-Drinking Songbirds & Red-Brown Squirrel
-if (state.init == 0) {
-    state.init = 1;
-    state.b0p = 0; state.b0t = 0; state.b0w = 2.5;
-    state.b1p = 0; state.b1t = 0; state.b1w = 7.0;
-    state.sqp = 0; state.sqt = 0; state.sqw = 4.5; state.sqs = 0;
-}
-fn stepCrit(id, ph, pg, wt, sd, appD, drkD, retD, minW, maxW, seed) {
-    if (stormy && (ph == 1 || ph == 2)) { ph = 3; pg = 0; }
-    if (ph == 0) {
-        if (!stormy) { wt = wt - dt; if (wt <= 0) { ph = 1; pg = 0; sd = floor(rand(nowSec * 3.1 + seed) * 2) % 2; } }
-    } else if (ph == 1) { pg = pg + dt / appD; if (pg >= 1) { ph = 2; pg = 0; } }
-    else if (ph == 2) { pg = pg + dt / drkD; if (pg >= 1) { ph = 3; pg = 0; } }
-    else { pg = pg + dt / retD; if (pg >= 1) { ph = 0; pg = 0; wt = lerp(minW, maxW, rand(nowSec * 7.3 + seed)); } }
-    if (id == 0) { state.b0p = ph; state.b0t = pg; state.b0w = wt; }
-    if (id == 1) { state.b1p = ph; state.b1t = pg; state.b1w = wt; }
-    if (id == 2) { state.sqp = ph; state.sqt = pg; state.sqw = wt; state.sqs = sd; }
-    return ph;
-}
-let b0p = stepCrit(0, state.b0p, state.b0t, state.b0w, 0, 1.3, 3.2, 1.3, 4, 11, 11);
-let b1p = stepCrit(1, state.b1p, state.b1t, state.b1w, 1, 1.4, 3.4, 1.4, 5.5, 14, 29);
-let sqp = stepCrit(2, state.sqp, state.sqt, state.sqw, state.sqs, 1.8, 3.6, 1.6, 6, 15, 47);
-state.active = (b0p != 0 || b1p != 0 || sqp != 0);
-
-for b = 0, 1 {
-    let ph = lerp(b0p, b1p, b); let pg = lerp(state.b0t, state.b1t, b);
-    let pX = ox + W * lerp(0.302, 0.770, b); let pY = my - lerp(10.5, 24.5, b) * s;
-    let dX = fx + lerp(-basinW * 0.43, basinW * 0.43, b); let dY = fBase - 4.2 * s;
-    let bx = pX; let bby = pY; let dip = 0; let fly = 0;
-    if (ph == 1) { let t = pg * pg * (3 - 2 * pg); bx = lerp(pX, dX, t); bby = lerp(pY, dY, t) - sin(t * pi()) * 12 * s; fly = 1; }
-    else if (ph == 2) { bx = dX; bby = dY; dip = max(0, sin(pg * pi() * 4)) * 1.8 * s; }
-    else if (ph == 3) { let t = pg * pg * (3 - 2 * pg); bx = lerp(dX, pX, t); bby = lerp(dY, pY, t) - sin(t * pi()) * 12 * s; fly = 1; }
-    let bCol = bc(rgb(74, 152, 224), rgb(48, 96, 152));
-    if (b == 1) { bCol = bc(rgb(224, 108, 74), rgb(138, 66, 52)); }
-    let dir = lerp(1, -1, b); if (ph == 3) { dir = -dir; }
-    fillEllipse(bCol, bx - 2.2 * s, bby - 2.2 * s + dip * 0.5, 4.4 * s, 2.8 * s);
-    fillEllipse(bCol, bx + dir * 1.2 * s, bby - 3.6 * s + dip, 2.4 * s, 2.2 * s);
-    fillTri(rgb(248, 198, 64), bx + dir * 3.4 * s, bby - 2.8 * s + dip, bx + dir * 4.8 * s, bby - 2.2 * s + dip * 1.2, bx + dir * 3.4 * s, bby - 2 * s + dip);
-    if (fly) { fillEllipse(bCol, bx - 1.5 * s, bby - 3.5 * s - sin(time * 24 + b) * 2.8 * s, 3 * s, 2.2 * s); }
+// Optional interactive pigeon perched on fountain rim when clicked!
+if (state.pigeonU > 0.0) {
+    let pu = state.pigeonU;
+    let pgX = fCX - 13.5 * s; let pgY = Y(40.6);
+    let pgCol = bc(rgb(138, 148, 166), rgb(156, 142, 148), rgb(118, 128, 152));
+    if (pu < 0.22) {
+        let au = pu / 0.22;
+        let px = lerp(X(0.24), pgX, au); let py = lerp(Y(80), pgY, au) + sin(au * 3.14159) * -6 * s;
+        let fl = sin(au * 32.0) * 2.2 * s;
+        drawBezier(pgCol, 1.1 * s, px - 3 * s, py - fl, px - 1 * s, py - 0.8 * s, px, py, px, py);
+        drawBezier(pgCol, 1.1 * s, px, py, px + 1 * s, py - 0.8 * s, px + 3 * s, py - fl, px + 3 * s, py - fl);
+    } else if (pu < 0.80) {
+        let bob = abs(sin(time * 6.5)) * 0.7 * s;
+        fillEllipse(pgCol, pgX - 2.0 * s, pgY - 2.2 * s - bob, 4.0 * s, 2.4 * s);
+        drawEllipse(ink, 0.4 * s, pgX - 2.0 * s, pgY - 2.2 * s - bob, 4.0 * s, 2.4 * s);
+        fillEllipse(bc(rgb(96, 134, 146), rgb(112, 126, 132), rgb(82, 108, 128)), pgX + 0.8 * s, pgY - 3.6 * s - bob, 2.0 * s, 1.9 * s);
+        fillPoly(rgb(232, 168, 72), pgX + 2.5 * s, pgY - 3.0 * s - bob, pgX + 3.6 * s, pgY - 2.6 * s - bob, pgX + 2.5 * s, pgY - 2.3 * s - bob);
+    } else {
+        let fu = (pu - 0.80) / 0.20;
+        let px = pgX + fu * 48 * s; let py = pgY - fu * 40 * s;
+        let fl = sin(fu * 34.0) * 2.4 * s;
+        let al = smoothstep(1.0, 0.72, fu) * 240.0;
+        drawBezier(withAlpha(pgCol, al), 1.1 * s, px - 3 * s, py - fl, px - 1 * s, py - 0.8 * s, px, py, px, py);
+        drawBezier(withAlpha(pgCol, al), 1.1 * s, px, py, px + 1 * s, py - 0.8 * s, px + 3 * s, py - fl, px + 3 * s, py - fl);
+    }
 }
 
-if (!stormy || sqp != 0) {
-    let pg = state.sqt; let sd = state.sqs;
-    let hX = ox + W * lerp(0.365, 0.705, sd); let hY = my - 12.5 * s;
-    let dX = fx + lerp(-basinW * 0.49, basinW * 0.49, sd); let dY = fBase - 2.2 * s;
-    let sx = hX; let sy = hY; let hp = 0; let dip = 0; let dir = lerp(1, -1, sd);
-    if (sqp == 1) { let t = pg * pg * (3 - 2 * pg); sx = lerp(hX, dX, t); sy = lerp(hY, dY, t); hp = abs(sin(t * pi() * 5)) * 2.6 * s; }
-    else if (sqp == 2) { sx = dX; sy = dY; dip = max(0, sin(pg * pi() * 4)) * 1.4 * s; }
-    else if (sqp == 3) { let t = pg * pg * (3 - 2 * pg); sx = lerp(dX, hX, t); sy = lerp(dY, hY, t); hp = abs(sin(t * pi() * 5)) * 2.6 * s; dir = -dir; }
-    let sqB = bc(rgb(178, 94, 48), rgb(96, 54, 36)); let sqT = bc(rgb(198, 112, 62), rgb(108, 64, 42));
-    fillEllipse(sqT, sx - dir * 4.2 * s, sy - 6.2 * s - hp, 3.6 * s, 5.2 * s);
-    fillEllipse(sqB, sx - 2.4 * s, sy - 3.6 * s - hp, 4.8 * s, 3.4 * s);
-    fillEllipse(sqB, sx + dir * 1.2 * s, sy - 5 * s - hp + dip, 2.8 * s, 2.6 * s);
+// =========================================================================
+// 4.5 People (Victorian Couple & Girl), Graceful White Swan & Butterflies
+// =========================================================================
+let skinC  = bc(rgb(248, 212, 184), rgb(248, 200, 170), rgb(176, 146, 134));
+let hairDk = bc(rgb(76, 48, 34),    rgb(72, 42, 30),    rgb(32, 22, 22));
+let suitC  = bc(rgb(48, 60, 88),    rgb(56, 54, 78),    rgb(28, 34, 56));
+let suitHi = bc(rgb(76, 92, 128),   rgb(88, 82, 114),   rgb(44, 54, 82));
+let dressL = bc(rgb(252, 238, 204), rgb(252, 218, 178), rgb(164, 152, 148));
+let dressD = bc(rgb(214, 192, 148), rgb(212, 168, 134), rgb(118, 108, 112));
+let girlBL = bc(rgb(132, 196, 242), rgb(156, 186, 224), rgb(72, 116, 164));
+let girlBD = bc(rgb(82, 144, 198),  rgb(106, 132, 176), rgb(44, 78, 122));
+
+fn drawButterfly(bx, byP, sc, colMain, colHi, phase) {
+    let fl = abs(sin(time * 9.6 + phase));
+    let wSpan = (0.75 + fl * 1.95) * sc;
+    let hUp = 1.65 * sc;
+    let hDn = 1.25 * sc;
+    let tilt = sin(time * 9.6 + phase) * 0.45 * sc;
+    // Upper & lower wings (left + right)
+    fillEllipse(colMain, bx - wSpan, byP - hUp + tilt, wSpan, hUp * 1.22);
+    fillEllipse(colHi, bx - wSpan * 0.72, byP - hUp * 0.75 + tilt, wSpan * 0.62, hUp * 0.72);
+    drawEllipse(ink, 0.28 * s, bx - wSpan, byP - hUp + tilt, wSpan, hUp * 1.22);
+    fillEllipse(colMain, bx, byP - hUp + tilt, wSpan, hUp * 1.22);
+    fillEllipse(colHi, bx + wSpan * 0.12, byP - hUp * 0.75 + tilt, wSpan * 0.62, hUp * 0.72);
+    drawEllipse(ink, 0.28 * s, bx, byP - hUp + tilt, wSpan, hUp * 1.22);
+    fillEllipse(colMain, bx - wSpan * 0.78, byP + 0.05 * sc, wSpan * 0.76, hDn);
+    drawEllipse(ink, 0.25 * s, bx - wSpan * 0.78, byP + 0.05 * sc, wSpan * 0.76, hDn);
+    fillEllipse(colMain, bx + 0.02 * sc, byP + 0.05 * sc, wSpan * 0.76, hDn);
+    drawEllipse(ink, 0.25 * s, bx + 0.02 * sc, byP + 0.05 * sc, wSpan * 0.76, hDn);
+    // Tiny dark thorax
+    drawLineCap(ink, 0.48 * s, bx, byP - hUp * 0.55, bx, byP + hDn * 0.62);
 }
 
-// 6. Noticeable People + Butterflies, Doves & Fireflies
-let walkY = my - 10 * s;
-let pSh = rgba(16, 22, 18, 65); let pOut = bc(rgba(42, 34, 28, 210), rgba(14, 16, 24, 210));
-let skinC = bc(rgb(240, 196, 162), rgb(150, 122, 104));
-fn drawUmb(ux, uy, col) { fillPie(col, ux - 8.5 * s, uy - 6.5 * s, 17 * s, 10 * s, 180, 180); drawLine(rgba(48, 42, 38, 220), 1 * s, ux, uy - 1.5 * s, ux, uy + 7 * s); }
-
-// Gardener
-let grX = ox + W * 0.135; let bend = sin(time * 2.1) * 1.1 * s;
-fillEllipse(pSh, grX - 4.5 * s, walkY - 1.5 * s, 9 * s, 2.8 * s);
-fillRect(bc(rgb(248, 246, 240), rgb(148, 148, 154)), grX - 3 * s, walkY - 12 * s + bend * 0.4, 6 * s, 5.5 * s);
-fillRect(bc(rgb(36, 128, 86), rgb(22, 68, 52)), grX - 3 * s, walkY - 9.5 * s + bend * 0.3, 6 * s, 9.5 * s);
-drawRect(pOut, 0.75 * s, grX - 3 * s, walkY - 9.5 * s + bend * 0.3, 6 * s, 9.5 * s);
-fillEllipse(skinC, grX - 1.2 * s, walkY - 16 * s + bend, 4.4 * s, 4.4 * s);
-drawEllipse(pOut, 0.75 * s, grX - 1.2 * s, walkY - 16 * s + bend, 4.4 * s, 4.4 * s);
-fillEllipse(bc(rgb(242, 204, 108), rgb(138, 118, 72)), grX - 3 * s, walkY - 17.2 * s + bend, 8.2 * s, 2.6 * s);
-fillRect(bc(rgb(186, 198, 212), rgb(96, 106, 118)), grX + 3.2 * s, walkY - 6.5 * s + bend * 0.5, 3.8 * s, 3.2 * s);
-if (wet) { drawUmb(grX + 1 * s, walkY - 19.5 * s, rgba(56, 124, 88, 240)); }
-
-// Strolling Couple
-let c1 = ox + W * 0.336 + sin(time * 0.42) * 4.5 * s; let c2 = c1 + 6.8 * s;
-let cb = abs(sin(time * 2.6)) * 0.9 * s;
-fillEllipse(pSh, c1 - 3 * s, walkY - 1.5 * s, 12.5 * s, 3 * s);
-fillRect(bc(rgb(42, 52, 74), rgb(22, 28, 42)), c1 - 2 * s, walkY - 8.5 * s - cb, 4 * s, 8.5 * s);
-fillRect(bc(rgb(248, 244, 236), rgb(146, 144, 152)), c1 - 2.4 * s, walkY - 14.5 * s - cb, 4.8 * s, 6.2 * s);
-drawRect(pOut, 0.75 * s, c1 - 2.4 * s, walkY - 14.5 * s - cb, 4.8 * s, 6.2 * s);
-fillEllipse(skinC, c1 - 1.9 * s, walkY - 18.4 * s - cb, 3.8 * s, 3.8 * s);
-drawEllipse(pOut, 0.75 * s, c1 - 1.9 * s, walkY - 18.4 * s - cb, 3.8 * s, 3.8 * s);
-fillTri(bc(rgb(234, 78, 92), rgb(142, 48, 62)), c2, walkY - 14 * s - cb, c2 - 3.6 * s, walkY - 0.5 * s - cb, c2 + 3.6 * s, walkY - 0.5 * s - cb);
-drawPoly(pOut, 0.75 * s, c2, walkY - 14 * s - cb, c2 - 3.6 * s, walkY - 0.5 * s - cb, c2 + 3.6 * s, walkY - 0.5 * s - cb);
-fillEllipse(skinC, c2 - 1.8 * s, walkY - 17.6 * s - cb, 3.6 * s, 3.6 * s);
-drawEllipse(pOut, 0.75 * s, c2 - 1.8 * s, walkY - 17.6 * s - cb, 3.6 * s, 3.6 * s);
-if (wet) { drawUmb((c1 + c2) * 0.5, walkY - 21 * s - cb, rgba(214, 86, 104, 240)); }
-
-// Playful Girl in sunflower dress
-if (!stormy) {
-    let glX = ox + W * 0.675 + sin(time * 1.15) * 5 * s;
-    let hop = abs(sin(time * lerp(3.8, 7.8, clickEnv > 0.05))) * (2 + clickEnv * 4.2) * s;
-    fillEllipse(pSh, glX - 3.5 * s, walkY - 1.5 * s, 7 * s, 2.4 * s);
-    fillTri(bc(rgb(250, 214, 78), rgb(156, 134, 52)), glX, walkY - 11 * s - hop, glX - 3 * s, walkY - 1 * s - hop, glX + 3 * s, walkY - 1 * s - hop);
-    drawPoly(pOut, 0.75 * s, glX, walkY - 11 * s - hop, glX - 3 * s, walkY - 1 * s - hop, glX + 3 * s, walkY - 1 * s - hop);
-    fillEllipse(skinC, glX - 1.7 * s, walkY - 14.2 * s - hop, 3.4 * s, 3.4 * s);
-    drawEllipse(pOut, 0.75 * s, glX - 1.7 * s, walkY - 14.2 * s - hop, 3.4 * s, 3.4 * s);
-    fillEllipse(bc(rgb(244, 218, 138), rgb(146, 128, 88)), glX - 3 * s, walkY - 15 * s - hop, 6 * s, 1.8 * s);
+fn drawSwan(swX, swY, dir) {
+    let bob = sin(state.waterPh * 1.1) * 0.35 * s;
+    let sy = swY + bob;
+    let swWhite = bc(rgb(252, 253, 255), rgb(255, 238, 220), rgb(196, 208, 226));
+    let swShade = bc(rgb(198, 214, 230), rgb(208, 186, 180), rgb(124, 140, 170));
+    let swBeak  = bc(rgb(246, 148, 52),  rgb(246, 134, 48),  rgb(186, 108, 50));
+    // Soft water reflection & properly-formed crisp ripple ellipses
+    fillEllipse(rgba(22, 68, 104, 88), swX - 6.8 * s, swY + 0.2 * s, 13.6 * s, 2.4 * s);
+    drawEllipse(rgba(226, 248, 255, 165), 0.65 * s, swX - 8.6 * s, swY + 0.05 * s, 17.2 * s, 2.3 * s);
+    drawEllipse(rgba(214, 244, 255, 102), 0.42 * s, swX - dir * 10.6 * s, swY + 0.35 * s, 11.2 * s, 1.45 * s);
+    // Graceful uplifted tail feathers
+    fillPoly(swWhite, swX - dir * 4.2 * s, sy - 0.8 * s, swX - dir * 7.8 * s, sy - 3.9 * s, swX - dir * 2.0 * s, sy - 2.6 * s);
+    drawPoly(ink, 0.44 * s, swX - dir * 4.2 * s, sy - 0.8 * s, swX - dir * 7.8 * s, sy - 3.9 * s, swX - dir * 2.0 * s, sy - 2.6 * s);
+    // Sculpted shaded oval swan body
+    fillEllipse(swShade, swX - 5.6 * s, sy - 3.2 * s, 11.2 * s, 4.4 * s);
+    fillEllipse(swWhite, swX - 5.4 * s, sy - 3.5 * s, 10.6 * s, 3.3 * s);
+    drawEllipse(ink, 0.46 * s, swX - 5.6 * s, sy - 3.2 * s, 11.2 * s, 4.4 * s);
+    // Arching layered wing plumage
+    pathBegin();
+    pathMove(swX - dir * 4.4 * s, sy - 2.1 * s);
+    pathBezier(swX - dir * 2.8 * s, sy - 5.8 * s, swX + dir * 2.2 * s, sy - 5.2 * s, swX + dir * 2.6 * s, sy - 2.0 * s);
+    pathBezier(swX + dir * 0.4 * s, sy - 1.2 * s, swX - dir * 2.2 * s, sy - 1.2 * s, swX - dir * 4.4 * s, sy - 2.1 * s);
+    pathClose();
+    pathFillGrad(swWhite, swShade, swX, sy - 5.5 * s, swX, sy - 1.2 * s);
+    pathStroke(ink, 0.46 * s);
+    drawBezier(inkSoft, 0.32 * s, swX - dir * 3.0 * s, sy - 2.6 * s, swX - dir * 1.2 * s, sy - 4.4 * s, swX + dir * 0.8 * s, sy - 4.0 * s, swX + dir * 1.6 * s, sy - 2.5 * s);
+    drawBezier(inkSoft, 0.28 * s, swX - dir * 2.2 * s, sy - 2.0 * s, swX - dir * 0.6 * s, sy - 3.2 * s, swX + dir * 0.6 * s, sy - 3.0 * s, swX + dir * 1.2 * s, sy - 2.0 * s);
+    // Tall graceful S-curved neck (gentle chest curve arching forward to head)
+    drawBezier(ink, 2.15 * s, swX + dir * 3.4 * s, sy - 2.0 * s, swX + dir * 6.0 * s, sy - 3.6 * s, swX + dir * 1.6 * s, sy - 7.6 * s, swX + dir * 4.5 * s, sy - 8.5 * s);
+    drawBezier(swWhite, 1.32 * s, swX + dir * 3.4 * s, sy - 2.0 * s, swX + dir * 6.0 * s, sy - 3.6 * s, swX + dir * 1.6 * s, sy - 7.6 * s, swX + dir * 4.5 * s, sy - 8.5 * s);
+    // Sculpted head + black lore/eye + orange beak
+    let hX = swX + dir * 4.8 * s;
+    let hY = sy - 8.6 * s;
+    fillEllipse(swWhite, hX - 1.35 * s, hY - 0.95 * s, 2.7 * s, 1.95 * s);
+    drawEllipse(ink, 0.40 * s, hX - 1.35 * s, hY - 0.95 * s, 2.7 * s, 1.95 * s);
+    fillPoly(swBeak, hX + dir * 1.05 * s, hY - 0.44 * s, hX + dir * 2.95 * s, hY + 0.14 * s, hX + dir * 0.98 * s, hY + 0.60 * s);
+    drawPoly(ink, 0.34 * s, hX + dir * 1.05 * s, hY - 0.44 * s, hX + dir * 2.95 * s, hY + 0.14 * s, hX + dir * 0.98 * s, hY + 0.60 * s);
+    // Black knob/eye mark
+    fillEllipse(ink, hX + dir * 0.50 * s - 0.34 * s, hY - 0.28 * s, 0.68 * s, 0.68 * s);
 }
 
-// Gazebo Visitor
-let vx = ox + W * 0.865; let vy = my - 18.5 * s;
-let coatC = bc(rgb(86, 142, 214), rgb(48, 84, 136));
-fillRect(coatC, vx - 2.4 * s, vy - 7.5 * s, 4.8 * s, 6.5 * s);
-drawRect(pOut, 0.75 * s, vx - 2.4 * s, vy - 7.5 * s, 4.8 * s, 6.5 * s);
-fillEllipse(skinC, vx - 1.6 * s, vy - 10.8 * s, 3.2 * s, 3.2 * s);
-if (clickEnv > 0.05) { drawLineCap(coatC, 1.6 * s, vx + 2.2 * s, vy - 6 * s, vx + 5 * s, vy - 10 * s + clickEnv * sin(time * 10) * 2.2 * s); }
+fn drawCouple(baseX, baseY) {
+    let br = sin(state.swayPh * 1.4) * 0.22 * s;
+    // Soft ground contact shadows
+    fillEllipse(shadowC, baseX - 4.4 * s, baseY - 0.8 * s, 14.2 * s, 2.4 * s);
+    // --- Gentleman in Navy Victorian Suit (left) ---
+    let gx = baseX;
+    // Trousers & shoes
+    fillRect(suitC, gx - 1.8 * s, baseY - 6.0 * s, 1.5 * s, 5.8 * s);
+    drawRect(ink, 0.40 * s, gx - 1.8 * s, baseY - 6.0 * s, 1.5 * s, 5.8 * s);
+    fillRect(suitC, gx + 0.1 * s, baseY - 6.0 * s, 1.5 * s, 5.8 * s);
+    drawRect(ink, 0.40 * s, gx + 0.1 * s, baseY - 6.0 * s, 1.5 * s, 5.8 * s);
+    fillEllipse(ink, gx - 2.1 * s, baseY - 0.9 * s, 2.1 * s, 1.0 * s);
+    fillEllipse(ink, gx + 0.0 * s, baseY - 0.9 * s, 2.2 * s, 1.0 * s);
+    // Tailored navy jacket & crisp white shirt/cravat
+    fillRoundRect(suitC, gx - 2.5 * s, baseY - 11.4 * s + br, 4.8 * s, 5.8 * s, 1.0 * s);
+    fillPoly(rgb(248, 246, 240), gx - 0.65 * s, baseY - 11.3 * s + br, gx + 0.55 * s, baseY - 11.3 * s + br, gx - 0.05 * s, baseY - 8.6 * s + br);
+    drawLine(suitHi, 0.42 * s, gx - 1.4 * s, baseY - 11.0 * s + br, gx - 0.3 * s, baseY - 8.5 * s + br);
+    drawRoundRect(ink, 0.46 * s, gx - 2.5 * s, baseY - 11.4 * s + br, 4.8 * s, 5.8 * s, 1.0 * s);
+    // Arm gently linked toward lady
+    drawLineCap(ink, 2.0 * s, gx + 1.9 * s, baseY - 10.2 * s + br, gx + 3.2 * s, baseY - 7.8 * s + br);
+    drawLineCap(suitC, 1.2 * s, gx + 1.9 * s, baseY - 10.2 * s + br, gx + 3.2 * s, baseY - 7.8 * s + br);
+    // Head & neatly brushed hair
+    fillEllipse(skinC, gx - 1.65 * s, baseY - 14.5 * s + br, 3.2 * s, 3.3 * s);
+    drawEllipse(ink, 0.42 * s, gx - 1.65 * s, baseY - 14.5 * s + br, 3.2 * s, 3.3 * s);
+    pathBegin();
+    pathArc(gx - 1.75 * s, baseY - 14.8 * s + br, 3.4 * s, 2.5 * s, 175, 195);
+    pathClose();
+    pathFill(hairDk);
+    pathStroke(ink, 0.36 * s);
 
-if (!stormy) {
-    if (nightMix < 0.5) {
-        let bSpd = 4.2 + hoverMix * 3.5 + clickEnv * 4.5;
-        for b = 0, 2 {
-            let bx = ox + W * (0.625 + b * 0.03) + sin(time * 1.6 + b * 2.1) * 4 * s;
-            let bby = my - (26 + b * 4) * s - cos(time * 2.3 + b) * 3 * s - clickEnv * 7 * s;
-            let fl = 1.6 * s + abs(sin(time * bSpd + b)) * 2 * s;
-            fillEllipse(rgba(248, 148, 38, 240), bx - fl, bby - 1.3 * s, fl, 2.6 * s);
-            fillEllipse(rgba(248, 148, 38, 240), bx, bby - 1.3 * s, fl, 2.6 * s);
+    // --- Lady in Cream Vintage Dress & Straw Sunhat (right) ---
+    let lx = baseX + 5.8 * s;
+    let swDress = sin(state.swayPh * 0.9) * 0.30 * s;
+    // Flowing A-line cream gown with shaded folds
+    pathBegin();
+    pathMove(lx - 1.4 * s, baseY - 8.8 * s + br);
+    pathLine(lx + 1.4 * s, baseY - 8.8 * s + br);
+    pathLine(lx + 3.8 * s + swDress, baseY - 0.6 * s);
+    pathBezier(lx + 1.2 * s, baseY + 0.1 * s, lx - 1.2 * s, baseY + 0.1 * s, lx - 3.6 * s + swDress, baseY - 0.6 * s);
+    pathClose();
+    pathFillGrad(dressL, dressD, lx - 3.0 * s, baseY - 8.8 * s, lx + 3.0 * s, baseY);
+    pathStroke(ink, 0.46 * s);
+    drawLine(withAlpha(dressD, 165), 0.32 * s, lx - 0.6 * s, baseY - 8.0 * s + br, lx - 1.4 * s + swDress * 0.5, baseY - 0.9 * s);
+    drawLine(withAlpha(dressD, 165), 0.32 * s, lx + 0.7 * s, baseY - 8.0 * s + br, lx + 1.5 * s + swDress * 0.5, baseY - 0.9 * s);
+    // Fitted bodice + tiny handbag
+    fillRoundRect(dressL, lx - 1.7 * s, baseY - 11.1 * s + br, 3.4 * s, 2.8 * s, 0.8 * s);
+    drawRoundRect(ink, 0.42 * s, lx - 1.7 * s, baseY - 11.1 * s + br, 3.4 * s, 2.8 * s, 0.8 * s);
+    drawLine(pkMid, 0.55 * s, lx - 1.5 * s, baseY - 8.5 * s + br, lx + 1.5 * s, baseY - 8.5 * s + br);
+    // Small leather handbag on right arm
+    drawLineCap(ink, 1.45 * s, lx + 1.6 * s, baseY - 10.2 * s + br, lx + 2.8 * s, baseY - 7.8 * s + br);
+    drawLineCap(dressL, 0.85 * s, lx + 1.6 * s, baseY - 10.2 * s + br, lx + 2.8 * s, baseY - 7.8 * s + br);
+    fillRoundRect(oakM, lx + 2.0 * s, baseY - 7.4 * s + br, 1.8 * s, 1.5 * s, 0.3 * s);
+    drawRoundRect(ink, 0.32 * s, lx + 2.0 * s, baseY - 7.4 * s + br, 1.8 * s, 1.5 * s, 0.3 * s);
+    // Head + wavy brown hair + wide straw sunhat with pink ribbon
+    fillEllipse(skinC, lx - 1.45 * s, baseY - 14.0 * s + br, 2.9 * s, 3.0 * s);
+    drawEllipse(ink, 0.40 * s, lx - 1.45 * s, baseY - 14.0 * s + br, 2.9 * s, 3.0 * s);
+    fillEllipse(bc(rgb(232, 198, 128), rgb(236, 182, 114), rgb(146, 124, 96)), lx - 3.0 * s, baseY - 14.5 * s + br, 6.0 * s, 1.6 * s);
+    drawEllipse(ink, 0.40 * s, lx - 3.0 * s, baseY - 14.5 * s + br, 6.0 * s, 1.6 * s);
+    fillEllipse(bc(rgb(224, 186, 114), rgb(228, 172, 104), rgb(138, 116, 88)), lx - 1.6 * s, baseY - 15.6 * s + br, 3.2 * s, 1.8 * s);
+    drawEllipse(ink, 0.38 * s, lx - 1.6 * s, baseY - 15.6 * s + br, 3.2 * s, 1.8 * s);
+    drawLine(pkDeep, 0.55 * s, lx - 1.5 * s, baseY - 14.2 * s + br, lx + 1.5 * s, baseY - 14.2 * s + br);
+
+    // Rose parasol in Rain / Storm!
+    if (wet) {
+        let pxU = baseX + 2.8 * s;
+        let pyU = baseY - 19.6 * s + br;
+        drawLineCap(ink, 0.65 * s, pxU, pyU, lx + 0.6 * s, baseY - 9.2 * s + br);
+        pathBegin();
+        pathArc(pxU - 8.2 * s, pyU - 2.6 * s, 16.4 * s, 7.6 * s, 180, 180);
+        pathClose();
+        pathFillGrad(pkMid, pkDeep, pxU, pyU - 2.6 * s, pxU, pyU + 2.0 * s);
+        pathStroke(ink, 0.55 * s);
+        drawLine(inkSoft, 0.32 * s, pxU, pyU - 2.4 * s, pxU - 3.8 * s, pyU + 1.1 * s);
+        drawLine(inkSoft, 0.32 * s, pxU, pyU - 2.4 * s, pxU + 3.8 * s, pyU + 1.1 * s);
+    }
+}
+
+fn drawGirl(gxP, gyP, armReach, hopY, seated, facingDir, walkPh) {
+    let gy = gyP - hopY;
+    let br = sin(state.swayPh * 1.8) * 0.20 * s;
+    let kick = 0.0;
+    let stride = 0.0;
+    if (seated > 0.5) {
+        kick = sin(state.swayPh * 1.9 + 0.6) * 1.4 * s;
+    } else {
+        stride = sin(walkPh) * 1.8 * s;
+    }
+    // Ground contact shadow when standing/walking
+    if (seated < 0.5) {
+        fillEllipse(shadowC, gxP - 3.2 * s, gyP - 0.6 * s, 6.4 * s, 1.8 * s);
+        // Walking / standing legs & tiny Mary-Jane shoes
+        drawLineCap(ink, 1.65 * s, gxP - 0.9 * s, gy - 3.4 * s, gxP - 0.9 * s - stride, gy - 0.2 * s);
+        drawLineCap(skinC, 1.05 * s, gxP - 0.9 * s, gy - 3.4 * s, gxP - 0.9 * s - stride, gy - 0.2 * s);
+        drawLineCap(ink, 1.65 * s, gxP + 0.9 * s, gy - 3.4 * s, gxP + 0.9 * s + stride, gy - 0.2 * s);
+        drawLineCap(skinC, 1.05 * s, gxP + 0.9 * s, gy - 3.4 * s, gxP + 0.9 * s + stride, gy - 0.2 * s);
+        fillEllipse(ink, gxP - 1.5 * s - stride, gy - 0.7 * s, 1.8 * s, 0.9 * s);
+        fillEllipse(ink, gxP + 0.2 * s + stride, gy - 0.7 * s, 1.8 * s, 0.9 * s);
+    } else {
+        // Cute dangling/kicking legs below wooden swing seat
+        drawLineCap(ink, 1.65 * s, gxP - 1.4 * s, gy - 0.8 * s, gxP - 1.8 * s + kick * 0.6, gy + 3.4 * s - abs(kick) * 0.4);
+        drawLineCap(skinC, 1.05 * s, gxP - 1.4 * s, gy - 0.8 * s, gxP - 1.8 * s + kick * 0.6, gy + 3.4 * s - abs(kick) * 0.4);
+        drawLineCap(ink, 1.65 * s, gxP + 1.4 * s, gy - 0.8 * s, gxP + 1.8 * s - kick * 0.6, gy + 3.4 * s - abs(kick) * 0.4);
+        drawLineCap(skinC, 1.05 * s, gxP + 1.4 * s, gy - 0.8 * s, gxP + 1.8 * s - kick * 0.6, gy + 3.4 * s - abs(kick) * 0.4);
+        fillEllipse(ink, gxP - 2.6 * s + kick * 0.6, gy + 3.0 * s - abs(kick) * 0.4, 1.7 * s, 0.9 * s);
+        fillEllipse(ink, gxP + 1.0 * s - kick * 0.6, gy + 3.0 * s - abs(kick) * 0.4, 1.7 * s, 0.9 * s);
+    }
+    // Fluffy light-blue vintage dress skirt
+    let skY = gy - 2.4 * s;
+    let skW = 3.2 * s;
+    if (seated > 0.5) { skY = gy + 0.1 * s; skW = 3.6 * s; }
+    pathBegin();
+    pathMove(gxP - 1.2 * s, gy - 6.8 * s + br);
+    pathLine(gxP + 1.2 * s, gy - 6.8 * s + br);
+    pathLine(gxP + skW, skY);
+    pathBezier(gxP + 1.2 * s, skY + 0.8 * s, gxP - 1.2 * s, skY + 0.8 * s, gxP - skW, skY);
+    pathClose();
+    pathFillGrad(girlBL, girlBD, gxP, gy - 6.8 * s, gxP, skY);
+    pathStroke(ink, 0.46 * s);
+    // White collar trim & sash
+    drawLine(rgba(250, 252, 255, 220), 0.50 * s, gxP - 1.4 * s, gy - 5.2 * s + br, gxP + 1.4 * s, gy - 5.2 * s + br);
+    // Arms: holding swing ropes when seated, reaching gently toward swan/pigeon/butterfly when playing!
+    if (seated > 0.5) {
+        drawLineCap(ink, 1.35 * s, gxP - 1.2 * s, gy - 6.4 * s + br, gxP - 3.8 * s, gy - 7.0 * s + br);
+        drawLineCap(skinC, 0.80 * s, gxP - 1.2 * s, gy - 6.4 * s + br, gxP - 3.8 * s, gy - 7.0 * s + br);
+        drawLineCap(ink, 1.35 * s, gxP + 1.2 * s, gy - 6.4 * s + br, gxP + 3.8 * s, gy - 7.0 * s + br);
+        drawLineCap(skinC, 0.80 * s, gxP + 1.2 * s, gy - 6.4 * s + br, gxP + 3.8 * s, gy - 7.0 * s + br);
+    } else {
+        let reachX = gxP + facingDir * (2.4 + armReach * 2.2) * s;
+        let reachY = gy - (5.4 + armReach * 1.1) * s + br;
+        drawLineCap(ink, 1.35 * s, gxP + facingDir * 1.0 * s, gy - 6.2 * s + br, reachX, reachY);
+        drawLineCap(skinC, 0.80 * s, gxP + facingDir * 1.0 * s, gy - 6.2 * s + br, reachX, reachY);
+        drawLineCap(ink, 1.35 * s, gxP - facingDir * 1.0 * s, gy - 6.2 * s + br, gxP - facingDir * 2.1 * s, gy - 4.4 * s + br);
+        drawLineCap(skinC, 0.80 * s, gxP - facingDir * 1.0 * s, gy - 6.2 * s + br, gxP - facingDir * 2.1 * s, gy - 4.4 * s + br);
+    }
+    // Head + chestnut flowing hair + cute pink ribbon bow!
+    let hdY = gy - 8.8 * s + br;
+    fillEllipse(hairDk, gxP - 2.15 * s, hdY - 1.3 * s, 4.3 * s, 3.8 * s);
+    drawEllipse(ink, 0.42 * s, gxP - 2.15 * s, hdY - 1.3 * s, 4.3 * s, 3.8 * s);
+    fillEllipse(skinC, gxP - 1.50 * s, hdY - 1.0 * s, 3.0 * s, 2.9 * s);
+    drawEllipse(ink, 0.40 * s, gxP - 1.50 * s, hdY - 1.0 * s, 3.0 * s, 2.9 * s);
+    // Hair fringe
+    pathBegin();
+    pathArc(gxP - 1.65 * s, hdY - 1.25 * s, 3.3 * s, 2.2 * s, 180, 180);
+    pathClose();
+    pathFill(hairDk);
+    // Pink ribbon bow perched on top-back
+    fillEllipse(pkMid, gxP - facingDir * 1.6 * s - 0.85 * s, hdY - 1.85 * s, 1.7 * s, 1.1 * s);
+    drawEllipse(ink, 0.30 * s, gxP - facingDir * 1.6 * s - 0.85 * s, hdY - 1.85 * s, 1.7 * s, 1.1 * s);
+    fillEllipse(pkDeep, gxP - facingDir * 1.6 * s - 0.35 * s, hdY - 1.65 * s, 0.7 * s, 0.7 * s);
+}
+
+// Draw strolling Victorian couple on the left lawn in front of the portico stairs
+drawCouple(X(0.252), Y(25.2));
+
+// Draw graceful white swan gliding in the front-right of the reflecting pool
+drawSwan(X(state.swanX), Y(20.6), state.swanDir);
+
+// Draw girl off-swing (walking to/from fountain, playing with swan/pigeon/butterfly)
+if (state.girlMode >= 0.5) {
+    let gOffX = X(state.girlX);
+    let gOffY = Y(24.6);
+    let gFace = -1.0;
+    let gHop = 0.0;
+    let gReach = 0.0;
+    if (state.girlMode < 1.5) {
+        gFace = -1.0;
+        gHop = abs(sin(state.girlWalkPh)) * 0.9 * s;
+    } else if (state.girlMode < 2.5) {
+        gFace = -1.0;
+        gReach = 0.75 + sin(time * 2.8) * 0.25;
+        if (state.bflyU > 0.0) {
+            gHop = abs(sin(state.girlWalkPh * 1.1)) * 1.35 * s;
+            gReach = 1.0;
         }
+    } else {
+        gFace = 1.0;
+        gHop = abs(sin(state.girlWalkPh)) * 0.9 * s;
     }
-    if (clickEnv > 0.05) {
-        let dvC = rgba(252, 252, 255, 235 * clickEnv);
-        for dv = 0, 3 {
-            let dx = ox + W * (0.42 + dv * 0.075) + sin(time * 2.4 + dv) * 6 * s;
-            let dyD = my - (30 + dv * 4.5) * s - clickEnv * 16 * s;
-            let wf = 2 * s + abs(sin(time * 14 + dv)) * 2.5 * s;
-            fillEllipse(dvC, dx - wf, dyD - 1.2 * s, wf, 2.4 * s);
-            fillEllipse(dvC, dx, dyD - 1.2 * s, wf, 2.4 * s);
-        }
+    drawGirl(gOffX, gOffY, gReach, gHop, 0.0, gFace, state.girlWalkPh);
+}
+
+// Ambient delicate fluttering butterflies in Day / Sunset (non-stormy)
+if (nMix < 0.50 && !stormy && !wet && !snowy) {
+    let bfA = clamp((0.50 - nMix) * 2.4, 0.0, 1.0) * 245.0;
+    let bf1X = X(0.398) + sin(time * 0.85) * 8.0 * s;
+    let bf1Y = Y(65.0) + cos(time * 1.4) * 3.8 * s;
+    drawButterfly(bf1X, bf1Y, 1.12 * s, rgba(255, 196, 48, bfA), rgba(255, 242, 168, bfA), 1.45);
+
+    let bf2X = X(0.605) + sin(time * 0.72) * 8.5 * s;
+    let bf2Y = Y(61.0) + cos(time * 1.55) * 4.0 * s;
+    drawButterfly(bf2X, bf2Y, 1.15 * s, rgba(255, 128, 92, bfA), rgba(255, 224, 196, bfA), 1.65);
+
+    let bf3X = X(0.838) + sin(time * 0.66) * 7.5 * s;
+    let bf3Y = Y(46.0) + cos(time * 1.35) * 3.6 * s;
+    drawButterfly(bf3X, bf3Y, 1.08 * s, rgba(255, 174, 58, bfA), rgba(255, 240, 164, bfA), 1.35);
+}
+
+// Interactive bright golden-orange follower butterfly when girl is off-swing
+if (state.bflyU > 0.0) {
+    let bu = state.bflyU;
+    let bxI = X(0.626 + sin(bu * 9.424) * 0.028);
+    let byI = Y(33.5 + cos(bu * 12.566) * 4.5);
+    if (bu < 0.14) {
+        let au = bu / 0.14;
+        bxI = lerp(X(0.46), bxI, au);
+        byI = lerp(Y(52), byI, au);
     }
-    if (nightMix > 0.2) {
-        for f = 0, 7 {
-            let pulse = 0.45 + 0.55 * sin(time * 3.2 + f * 1.7);
-            fillEllipse(rgba(255, 228, 104, 215 * nightMix * pulse),
-                        ox + W * (0.14 + f * 0.105) + sin(time * 0.9 + f) * 4 * s - 1.4 * s,
-                        my - (15 + (f % 3) * 7) * s + cos(time * 1.2 + f) * 2.4 * s - 1.4 * s, 2.8 * s, 2.8 * s);
-        }
+    if (bu > 0.84) {
+        let fu = (bu - 0.84) / 0.16;
+        bxI = bxI + fu * 36 * s;
+        byI = byI - fu * 34 * s;
+    }
+    let baI = smoothstep(1.0, 0.86, bu) * 245.0;
+    drawButterfly(bxI, byI, 1.35 * s, rgba(255, 168, 52, baI), rgba(255, 234, 134, baI), 0.8);
+}
+
+// =========================================================================
+// 5. Lush Foreground Flowerbeds, Hydrangeas, Tulips, Exact Balustrade & Lamps
+// =========================================================================
+// Exact reference flowerbanks (left rose + blue hydrangea + tulips, right rose + purple hydrangea + tulips!)
+drawRoseMound(X(0.118), Y(24.5), 16 * s, 10.5 * s, roseRed, pkMid);
+drawHydrangeaMound(X(0.172), Y(21.5), 19 * s, 10.5 * s, hydBL, hydBH);
+drawRoseMound(X(0.228), Y(22.0), 10.5 * s, 6.2 * s, roseRed, pkMid);
+drawTulip(X(0.244), Y(19.5), U(5.2), pkDeep);
+drawTulip(X(0.252), Y(19.5), U(4.2), pkMid);
+
+drawRoseMound(X(0.802), Y(23.5), 15.5 * s, 9.5 * s, roseRed, pkMid);
+drawHydrangeaMound(X(0.880), Y(21.5), 21 * s, 11.0 * s, hydPL, hydPH);
+drawRoseMound(X(0.955), Y(25.0), 14 * s, 9.0 * s, roseRed, pkMid);
+drawTulip(X(0.980), Y(19.5), U(5.2), pkDeep);
+drawTulip(X(0.012), Y(19.5), U(5.0), pkDeep);
+
+// Full-width carved cream limestone balustrade (EXACT 5 piers & exact baluster counts!)
+let bTop = Y(15.2); let bBot = Y(2.8); let bH = bBot - bTop;
+fillRect(creamD, ox, bTop, W, wy + 34 * s - bTop);
+fn drawBalusterSpan(x0F, x1F, cnt) {
+    let x0 = X(x0F); let x1 = X(x1F); let st = (x1 - x0) / cnt;
+    for i = 0, cnt - 1 {
+        let bx = x0 + (i + 0.5) * st;
+        let bw = min(st * 0.54, 3.0 * s);
+        fillRect(creamL, bx - bw * 0.34, bTop + U(1.4), bw * 0.68, bH - U(1.8));
+        fillEllipse(creamL, bx - bw * 0.52, bTop + bH * 0.44, bw * 1.04, bH * 0.40);
+        drawEllipse(inkSoft, 0.28 * s, bx - bw * 0.52, bTop + bH * 0.44, bw * 1.04, bH * 0.40);
+    }
+}
+drawBalusterSpan(0.078, 0.200, 6);
+drawBalusterSpan(0.244, 0.418, 9);
+drawBalusterSpan(0.454, 0.782, 16);
+drawBalusterSpan(0.826, 0.924, 5);
+// Thick cream coping rail & bottom plinth (zero wave gap!)
+fillRect(creamL, ox, bTop - U(1.6), W, U(2.8));
+drawRect(ink, 0.60 * s, ox, bTop - U(1.6), W, U(2.8));
+fillRect(creamL, ox, bBot - U(0.8), W, U(3.0));
+drawRect(ink, 0.55 * s, ox, bBot - U(0.8), W, U(3.0));
+if (snowy) {
+    drawLineCap(rgba(244, 250, 255, 234), 1.6 * s, ox + 1.0 * s, bTop - U(1.6), ox + W - 1.0 * s, bTop - U(1.6));
+}
+
+// 5 Exact Carved Stone Piers matching reference grid!
+fn drawPier(cxF, wF, topU) {
+    let pw = W * wF; let px = X(cxF) - pw * 0.5; let py = Y(topU);
+    fillRect(creamL, px, py, pw, wy + 34 * s - py);
+    drawRect(ink, 0.62 * s, px, py, pw, Y(0.5) - py);
+    // Flared cap cornice & recessed panel line
+    fillRect(creamL, px - 1.0 * s, py - U(1.6), pw + 2.0 * s, U(2.6));
+    drawRect(ink, 0.55 * s, px - 1.0 * s, py - U(1.6), pw + 2.0 * s, U(2.6));
+    drawLine(inkSoft, 0.36 * s, px + 1.4 * s, py + U(4.2), px + pw - 1.4 * s, py + U(4.2));
+}
+drawPier(0.050, 0.056, 30.0);
+drawPier(0.222, 0.044, 18.8);
+drawPier(0.436, 0.036, 16.5);
+drawPier(0.804, 0.044, 18.8);
+drawPier(0.952, 0.056, 30.0);
+
+// Twin tall foreground beveled hexagonal street lamps centered on outer piers!
+drawBeveledLamp(X(0.050), Y(31.5), U(31.0));
+drawBeveledLamp(X(0.952), Y(31.5), U(31.0));
+
+// =========================================================================
+// 6. Framing Cascading Wisteria Tree (Left) & Rose Blossom Tree + Swing (Right!)
+// =========================================================================
+let lSw = sin(state.swayPh) * 0.68 * s + lShake;
+let rSw = sin(state.swayPh + 1.4) * 0.68 * s + rShake;
+
+// Left gnarled dark trunk curving right above left lamp & mansion corner
+pathBegin();
+pathMove(ox - 2.0 * s, Y(32));
+pathBezier(X(0.015), Y(56), X(0.025), Y(72), X(0.075) + lSw * 0.35, Y(84));
+pathLine(X(0.088) + lSw * 0.35, Y(84));
+pathBezier(X(0.040), Y(72), X(0.032), Y(56), X(0.022), Y(32));
+pathClose();
+pathFillGrad(barkL, barkD, ox, Y(58), X(0.05), Y(58));
+pathStroke(ink, 0.62 * s);
+drawLineCap(barkD, 2.2 * s, X(0.030) + lSw * 0.3, Y(70), X(0.145) + lSw * 0.6, Y(86));
+// Rich dense 5-petal pink rose clusters + leafy beds (matching reference left canopy!)
+drawBlossomCluster(X(0.032) + lSw * 0.55, Y(93), 15 * s, pkMid, pkHi);
+drawBlossomCluster(X(0.095) + lSw * 0.65, Y(95), 16 * s, pkDeep, pkHi);
+drawBlossomCluster(X(0.148) + lSw * 0.70, Y(89), 12 * s, pkMid, pkHi);
+drawBlossomCluster(X(0.062) + lSw * 0.58, Y(84), 13 * s, pkDeep, pkHi);
+drawBlossomCluster(X(0.018) + lSw * 0.50, Y(74), 12 * s, pkDeep, pkHi);
+// Cascading lavender & pink wisteria racemes hanging down over left mansard corner!
+for lw = 0, 5 {
+    let wx = X(0.055 + lw * 0.021) + lSw * 0.60;
+    let wl = U(18 + (lw % 3) * 8.5);
+    let wd = wisDk; let wlC = wisLt;
+    if (lw % 2 == 1) { wd = pkDeep; wlC = pkHi; }
+    drawWisteriaRaceme(wx, Y(86), wl, wd, wlC, lSw * 0.9);
+}
+
+// Right gnarled trunk & sturdy horizontal oak swing bough!
+pathBegin();
+pathMove(X(1.005), Y(34));
+pathBezier(X(0.985), Y(58), X(0.975), Y(74), X(0.925) + rSw * 0.35, Y(88));
+pathLine(X(0.912) + rSw * 0.35, Y(88));
+pathBezier(X(0.958), Y(74), X(0.968), Y(58), X(0.982), Y(34));
+pathClose();
+pathFillGrad(barkD, barkL, X(0.94), Y(58), X(1.00), Y(58));
+pathStroke(ink, 0.62 * s);
+// Sturdy organic curved oak bough carrying the wooden rope swing!
+let sbY = Y(72.0);
+drawBezier(ink, 4.2 * s, X(0.968) + rSw * 0.3, Y(69), X(0.930) + rSw * 0.4, Y(72.5), X(0.878) + rSw * 0.5, Y(70.5), X(0.825) + rSw * 0.55, sbY + U(1.0));
+drawBezier(barkL, 2.7 * s, X(0.968) + rSw * 0.3, Y(69), X(0.930) + rSw * 0.4, Y(72.5), X(0.878) + rSw * 0.5, Y(70.5), X(0.825) + rSw * 0.55, sbY + U(1.0));
+// Lush upper-right arching pink-blossom & leaf canopy
+drawBlossomCluster(X(0.965) + rSw * 0.55, Y(93), 15 * s, pkMid, pkHi);
+drawBlossomCluster(X(0.905) + rSw * 0.65, Y(95), 16 * s, pkMid, pkHi);
+drawBlossomCluster(X(0.840) + rSw * 0.72, Y(89), 15 * s, pkDeep, pkHi);
+drawBlossomCluster(X(0.785) + rSw * 0.75, Y(82), 11 * s, pkMid, pkHi);
+drawBlossomCluster(X(0.935) + rSw * 0.55, Y(83), 12 * s, pkDeep, pkHi);
+
+// Exact Wooden Rope Swing wrapped in climbing vines & tiny pink roses!
+let swTopX = X(0.892) + rSw * 0.45;
+let swTopY = sbY + U(1.5);
+let swBoost = 0.0;
+if (state.swingBoostU > 0.0) {
+    let su = state.swingBoostU;
+    swBoost = sin(su * 12.566) * (1.0 - su) * 0.24;
+}
+let swAng = (sin(state.swayPh * 0.95) * 0.10 + swBoost) * state.swingAmp;
+let swLen = U(35.5);
+let swDx = sin(swAng) * swLen;
+let swDy = cos(swAng) * swLen;
+let ropeC = bc(rgb(212, 168, 98), rgb(222, 158, 92), rgb(118, 96, 72));
+// Rear rope behind girl
+drawLineCap(ink, 1.8 * s, swTopX - 4.4 * s, swTopY, swTopX - 4.4 * s + swDx, swTopY + swDy);
+drawLineCap(ropeC, 0.95 * s, swTopX - 4.4 * s, swTopY, swTopX - 4.4 * s + swDx, swTopY + swDy);
+let seatX = swTopX + swDx;
+let seatY = swTopY + swDy;
+// Wooden seat plank beneath girl so her skirt rests cleanly on top and legs dangle in front!
+fillRoundRect(oakL, seatX - 6.0 * s, seatY - 1.0 * s, 12.0 * s, 2.4 * s, 0.5 * s);
+drawRoundRect(ink, 0.55 * s, seatX - 6.0 * s, seatY - 1.0 * s, 12.0 * s, 2.4 * s, 0.5 * s);
+// Draw girl happily seated on swing when girlMode == 0
+if (state.girlMode < 0.5) {
+    drawGirl(seatX, seatY + 0.1 * s, 0.0, 0.0, 1.0, -1.0, 0.0);
+}
+// Front rope slightly in front of seat edge
+drawLineCap(ink, 1.8 * s, swTopX + 4.4 * s, swTopY, swTopX + 4.4 * s + swDx, swTopY + swDy);
+drawLineCap(ropeC, 0.95 * s, swTopX + 4.4 * s, swTopY, swTopX + 4.4 * s + swDx, swTopY + swDy);
+for rv = 0, 4 {
+    let u = (rv + 0.4) / 4.8;
+    fillEllipse(leafMid, swTopX - 5.2 * s + swDx * u, swTopY + swDy * u, 1.8 * s, 1.2 * s);
+    fillEllipse(pkMid, swTopX + 3.6 * s + swDx * u, swTopY + swDy * u, 1.5 * s, 1.3 * s);
+}
+
+// Continuous drifting pink/lavender petals + uninterruptible interactive breezes!
+for pt = 0, 11 {
+    let px = ox + mod(W * (0.04 + mod(pt * 0.167, 0.92)) + state.petalPh * (2.2 + mod(pt, 3) * 0.7) * s + sin(state.petalPh + pt * 1.9) * 5.0 * s, W + 20 * s) - 10 * s;
+    let pyU = mod(state.petalPh * (1.8 + mod(pt, 4) * 0.5) * s + pt * 9.8 * s, 74 * s);
+    let pCol = pkHi;
+    if (pt % 3 == 0) { pCol = pkMid; }
+    if (pt % 3 == 1) { pCol = wisLt; }
+    let pa = smoothstep(0.0, 8.0 * s, pyU) * smoothstep(74.0 * s, 62.0 * s, pyU) * 225.0;
+    fillEllipse(withAlpha(pCol, pa), px, Y(98) + pyU, 2.2 * s, 1.3 * s);
+}
+if (state.leftBreezeU > 0.0) {
+    let bu = state.leftBreezeU;
+    for bp = 0, 13 {
+        let bs = state.breezeSeed + bp * 7.3;
+        let h0 = mod(abs(sin(bs * 127.1) * 43758.5), 1.0);
+        let h1 = mod(abs(sin(bs * 269.5) * 43758.5), 1.0);
+        let ba = smoothstep(0.0, 0.12, bu) * smoothstep(1.0, 0.72, bu) * 238.0;
+        let pCol = pkMid;
+        if (bp % 2 == 0) { pCol = wisLt; }
+        fillEllipse(withAlpha(pCol, ba), X(0.04 + h0 * 0.14 + bu * (0.62 + h1 * 0.34)), Y(68 + h1 * 28) + bu * U(30 + h0 * 24), 2.5 * s, 1.5 * s);
+    }
+}
+if (state.rightBreezeU > 0.0) {
+    let bu = state.rightBreezeU;
+    for bp = 0, 13 {
+        let bs = state.breezeSeed + bp * 8.9;
+        let h0 = mod(abs(sin(bs * 127.1) * 43758.5), 1.0);
+        let h1 = mod(abs(sin(bs * 269.5) * 43758.5), 1.0);
+        let ba = smoothstep(0.0, 0.12, bu) * smoothstep(1.0, 0.72, bu) * 238.0;
+        let pCol = pkMid;
+        if (bp % 2 == 0) { pCol = pkHi; }
+        fillEllipse(withAlpha(pCol, ba), X(0.96 - h0 * 0.14 - bu * (0.62 + h1 * 0.34)), Y(68 + h1 * 28) + bu * U(30 + h0 * 24), 2.5 * s, 1.5 * s);
     }
 }
 
-// 7. Multi-Color Hedged Flowerbeds, Full-Width Balustrade & 3 Lamp Posts
-let balY = my - 8.5 * s; let balH = 8.5 * s;
-let hedgeC = bc(rgba(44, 98, 42, 248), rgba(16, 42, 28, 248));
-fillRect(hedgeC, ox, balY - 4.5 * s, W * 0.21, 4.5 * s);
-fillRect(hedgeC, ox + W * 0.77, balY - 4.5 * s, W * 0.23, 4.5 * s);
-for i = 0, 11 { fillEllipse(flCol(i), ox + W * (0.008 + i * 0.017), balY - (3 + (i % 2) * 2.2) * s, 3.2 * s, 3 * s); }
-for i = 0, 6 {
-    let rx1 = ox + W * (0.335 + i * 0.016);
-    fillEllipse(hedgeC, rx1 - 1.5 * s, balY - 3.5 * s, 4.8 * s, 3.5 * s);
-    fillEllipse(flCol(i + 1), rx1, balY - (2.8 + (i % 2) * 1.4) * s, 2.8 * s, 2.6 * s);
-    let rx2 = ox + W * (0.605 + i * 0.015);
-    fillEllipse(hedgeC, rx2 - 1.5 * s, balY - 3.5 * s, 4.8 * s, 3.5 * s);
-    fillEllipse(flCol(i + 3), rx2, balY - (2.8 + (i % 2) * 1.4) * s, 2.8 * s, 2.6 * s);
-}
-for i = 0, 9 { fillEllipse(flCol(i + 4), ox + W * (0.785 + i * 0.018), balY - (3 + (i % 2) * 2) * s, 3.2 * s, 3 * s); }
-
-let balSt = bc(rgb(234, 214, 176), rgb(98, 94, 104));
-let balDk = bc(rgb(196, 172, 134), rgb(68, 66, 76));
-fillRect(balDk, ox, balY + 1.8 * s, W, balH - 3 * s);
-let stepB = W / 28;
-for b = 0, 27 {
-    let bx = ox + (b + 0.30) * stepB; let bw = stepB * 0.42;
-    fillRect(balSt, bx + bw * 0.12, balY + 1.8 * s, bw * 0.76, balH - 3 * s);
-    fillEllipse(balSt, bx - bw * 0.10, balY + balH * 0.45, bw * 1.20, balH * 0.36);
-}
-fillRect(balSt, ox, balY, W, 2 * s); drawRect(outC, 0.85 * s, ox, balY, W, 2 * s);
-fillRect(balSt, ox, balY + balH - 1.8 * s, W, 1.8 * s);
-for p = 0, 1 {
-    let px = ox + W * lerp(0.285, 0.715, p);
-    fillRect(balSt, px, balY - 2 * s, 9 * s, balH + 2 * s); drawRect(outC, 0.85 * s, px, balY - 2 * s, 9 * s, balH + 2 * s);
-}
-let fgB = bc(rgba(36, 84, 36, 248), rgba(14, 36, 26, 248));
-fn bush(xf) { fillEllipse(fgB, ox + W * xf - 12 * s, my - 4.5 * s, 24 * s, 7.5 * s); }
-bush(0.10); bush(0.37); bush(0.62); bush(0.85); bush(0.94);
-
-if (clickEnv > 0.05 && !stormy) {
-    for pt = 0, 11 {
-        let pc = rgba(255, 250, 250, 220 * clickEnv);
-        if (pt % 3 == 0) { pc = rgba(255, 168, 186, 220 * clickEnv); }
-        if (pt % 3 == 1) { pc = rgba(255, 232, 134, 220 * clickEnv); }
-        fillEllipse(pc, ox + W * (0.08 + pt * 0.078) + sin(time * 3.8 + pt) * 7 * s,
-                    balY - (6 + (pt % 4) * 6.5) * s - clickEnv * 10 * s, 2.4 * s, 1.5 * s);
+// Night fireflies over the flowerbeds & reflecting pool
+if (nMix > 0.30 && !wet && !snowy) {
+    let ffVis = clamp((nMix - 0.30) * 1.5, 0.0, 1.0);
+    for ff = 0, 6 {
+        let fxB = X(0.12 + ff * 0.13) + sin(state.ffPh * 0.7 + ff * 1.7) * 7 * s;
+        let fyB = Y(22 + (ff % 3) * 12) + cos(state.ffPh * 0.9 + ff) * 3.5 * s;
+        let pf = 0.25 + 0.75 * abs(sin(state.ffPh * 1.6 + ff * 1.5));
+        fillGradEllipse(rgba(232, 255, 132, 160 * pf * ffVis), rgba(168, 232, 64, 0), fxB - 3.0 * s, fyB - 3.0 * s, 6.0 * s, 6.0 * s);
+        fillEllipse(rgba(255, 255, 204, 235 * pf * ffVis), fxB - 0.65 * s, fyB - 0.65 * s, 1.3 * s, 1.3 * s);
     }
 }
 
-let ironC = bc(rgb(32, 34, 38), rgb(18, 20, 26)); let lCore = rgb(255, 224, 134);
-fillRect(ironC, ox + W * 0.303 - 1.5 * s, balY - 3 * s, 3 * s, 1.2 * s);
-fillRect(lCore, ox + W * 0.303 - 1.2 * s, balY - 6 * s, 2.4 * s, 3 * s);
-for l = 0, 2 {
-    let lxF = 0.030; if (l == 1) { lxF = 0.728; } if (l == 2) { lxF = 0.972; }
-    let lx = ox + W * lxF; let tY = balY - 26 * s;
-    fillRect(ironC, lx - 1 * s, tY + 4.5 * s, 2 * s, 22 * s);
-    fillRect(ironC, lx - 2.2 * s, balY - 2.4 * s, 4.4 * s, 2.4 * s);
-    let lg = max(0.35, nightMix) + hoverMix * 0.25 + clickEnv * 0.25;
-    fillGradEllipse(rgba(255, 206, 98, clamp(120 * lg, 0, 210)), rgba(255, 190, 82, 0), lx - 7.5 * s, tY - 4 * s, 15 * s, 15 * s);
-    fillRect(lCore, lx - 2 * s, tY + 0.5 * s, 4 * s, 4.2 * s);
-    fillTri(ironC, lx - 3 * s, tY + 0.5 * s, lx, tY - 2.2 * s, lx + 3 * s, tY + 0.5 * s);
-}
-
-// Wave 1 Night Reflections
-if (nightMix > 0.25 || isNight) {
-    let na = max(0.35, nightMix);
-    addReflection(0.056, 10 * s, 5 * s, 16, 4, rgba(255, 212, 104, 155 * na), rgba(224, 148, 62, 45 * na));
-    addReflection(0.230, 22 * s, 11 * s, 18, 5, rgba(255, 206, 98, 145 * na), rgba(168, 112, 54, 45 * na));
-    addReflection(0.500, 26 * s, 13 * s, 24, 6, rgba(138, 224, 255, 165 * na), rgba(255, 206, 98, 55 * na));
-    addReflection(0.692, 10 * s, 5 * s, 16, 4, rgba(255, 212, 104, 155 * na), rgba(224, 148, 62, 45 * na));
-    addReflection(0.855, 16 * s, 8 * s, 16, 4, rgba(255, 204, 102, 135 * na), rgba(178, 118, 62, 45 * na));
+// =========================================================================
+// 7. Wave 1 Reflections (Golden Amber Lamps + Fountain + Gazebo!)
+// =========================================================================
+if (nMix > 0.18 || gMix > 0.25) {
+    let rfA = clamp(nMix * 1.3 + gMix * 0.55, 0.0, 1.0);
+    addReflection(0.050, 14 * s, 6 * s, 20, 4, rgba(255, 214, 102, 160 * rfA), rgba(224, 148, 62, 48 * rfA));
+    addReflection(0.506, 30 * s, 16 * s, 24, 6, rgba(138, 224, 255, 165 * rfA), rgba(255, 206, 98, 55 * rfA));
+    addReflection(0.728, 16 * s, 7 * s, 18, 4, rgba(255, 212, 104, 145 * rfA), rgba(224, 148, 62, 45 * rfA));
+    addReflection(0.952, 14 * s, 6 * s, 20, 4, rgba(255, 214, 102, 160 * rfA), rgba(224, 148, 62, 48 * rfA));
 }

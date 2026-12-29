@@ -1,0 +1,77 @@
+// @name Wave Harmonic
+// @author rockinggreninja-bot
+
+// Signature oscilloscope sine-wave ribbon clock made for Wave Desktop Clock
+// Three flowing harmonic waves track Hour, Minute & Second (reacts live to audio!)
+
+let cHr = blend(rgba(16, 134, 178, 225 * alpha), rgba(88, 228, 255, 235 * alpha), darkMix);
+let cMn = blend(rgba(196, 62, 138, 225 * alpha), rgba(255, 108, 188, 235 * alpha), darkMix);
+let cSc = blend(rgba(218, 136, 14, 235 * alpha), rgba(255, 212, 78, 245 * alpha), darkMix);
+let railC = blend(rgba(20, 28, 48, 46 * alpha), rgba(236, 244, 255, 42 * alpha), darkMix);
+
+let spanW = W * 0.66;
+let xStart = cx - spanW * 0.5 + r * 0.16;
+let audBoost = 1.0 + audio * 1.15;
+
+// Soft baseline horizon tracks
+let yHr = cy - r * 0.42;
+let yMn = cy + r * 0.04;
+let ySc = cy + r * 0.48;
+drawLine(railC, 1.0, xStart, yHr, xStart + spanW, yHr);
+drawLine(railC, 1.0, xStart, yMn, xStart + spanW, yMn);
+drawLine(railC, 1.0, xStart, ySc, xStart + spanW, ySc);
+
+// Subtle quarter-mark vertical hairlines
+for q = 0, 4 {
+    let qx = xStart + spanW * (q / 4.0);
+    drawLine(railC, 0.85, qx, yHr - r * 0.14, qx, ySc + r * 0.14);
+}
+
+// Helper to draw a flowing glowing sine ribbon + riding beacon orb at progress frac
+fn drawHarmonicWave(yBase, frac, ampPx, freq, phSpd, col) {
+    let prevX = xStart;
+    let prevY = yBase + sin(phSpd) * ampPx;
+    let segs = 28;
+    for k = 1, segs {
+        let u = k / segs;
+        let nx = xStart + spanW * u;
+        let ny = yBase + sin(u * freq + phSpd) * ampPx * (0.45 + 0.55 * sin(u * pi()));
+        let lineA = 72.0 * alpha;
+        if (u <= frac) {
+            lineA = 235.0 * alpha;
+            drawLineCap(withAlpha(col, 68.0 * alpha), r * 0.11, prevX, prevY, nx, ny);
+        }
+        drawLineCap(withAlpha(col, lineA), max(1.4, r * 0.032), prevX, prevY, nx, ny);
+        prevX = nx;
+        prevY = ny;
+    }
+    let orbX = xStart + spanW * frac;
+    let orbY = yBase + sin(frac * freq + phSpd) * ampPx * (0.45 + 0.55 * sin(frac * pi()));
+    let oR = r * 0.088;
+    fillGradEllipse(withAlpha(col, 195 * alpha), withAlpha(col, 0), orbX - oR * 2.2, orbY - oR * 2.2, oR * 4.4, oR * 4.4);
+    fillEllipse(rgba(255, 255, 255, 245 * alpha), orbX - oR * 0.65, orbY - oR * 0.65, oR * 1.30, oR * 1.30);
+    drawEllipse(col, max(1.2, r * 0.022), orbX - oR, orbY - oR, oR * 2.0, oR * 2.0);
+}
+
+let hMax = 12.0;
+let hVal = hour12;
+if (time24 > 0.5) {
+    hMax = 24.0;
+    hVal = hour24;
+}
+let hFrac = clamp((hVal + minSmooth / 60.0) / hMax, 0.0, 1.0);
+let mFrac = clamp(minSmooth / 60.0, 0.0, 1.0);
+let sFrac = clamp(secSmooth / 60.0, 0.0, 1.0);
+
+drawHarmonicWave(yHr, hFrac, r * 0.14 * audBoost, 10.5, time * 1.1, cHr);
+drawHarmonicWave(yMn, mFrac, r * 0.16 * audBoost, 14.0, time * 1.8 + 1.4, cMn);
+if (secondMode > 0) {
+    drawHarmonicWave(ySc, sFrac, r * 0.11 * audBoost, 20.0, time * 3.1 + 2.8, cSc);
+}
+
+// Crisp floating time labels right above the wave beacons
+drawNum(cHr, xStart - r * 0.18, yHr, max(10.0, r * 0.22), hVal, 2, 1);
+drawNum(cMn, xStart - r * 0.18, yMn, max(10.0, r * 0.22), min, 2, 1);
+if (secondMode > 0) {
+    drawNum(cSc, xStart - r * 0.18, ySc, max(9.0, r * 0.19), sec, 2, 0);
+}

@@ -1,0 +1,70 @@
+// @name Neon Portal Tunnel
+// @author rockinggreninja-bot
+
+// Hypnotic 3D perspective octagon tunnel twisting gently in time
+// Three glowing neon floating arc-planes track Hour, Minute & Second
+
+let cyanC = blend(rgba(0, 148, 186, 235 * alpha), rgba(56, 238, 255, 245 * alpha), darkMix);
+let magC  = blend(rgba(168, 36, 152, 235 * alpha), rgba(255, 76, 214, 245 * alpha), darkMix);
+let goldC = blend(rgba(218, 128, 12, 245 * alpha), rgba(255, 208, 66, 250 * alpha), darkMix);
+let inkC  = blend(rgba(24, 34, 58, 235 * alpha), rgba(242, 248, 255, 245 * alpha), darkMix);
+
+fn drawOctagon(cx0, cy0, rad, rotDeg, col, penW) {
+    let k = 0;
+    pathBegin();
+    for k = 0, 7 {
+        let a = (k * 45.0 + rotDeg) * pi() / 180.0;
+        let px = cx0 + cos(a) * rad;
+        let py = cy0 + sin(a) * rad;
+        if (k == 0) { pathMove(px, py); } else { pathLine(px, py); }
+    }
+    pathClose();
+    pathStroke(col, penW);
+}
+
+// 6 shrinking vanishing-point portal frames creating deep 3D wormhole depth
+for lvl = 0, 5 {
+    let f = lvl / 5.0;
+    let pRad = r * (1.06 - f * 0.62) + sin(time * 1.8 - lvl * 0.7) * r * 0.018;
+    let rot = lvl * 11.5 + sin(time * 0.55) * 6.0;
+    let pCol = blend(cyanC, magC, f);
+    let pAlpha = (78.0 + f * 115.0) * alpha;
+    drawOctagon(cx, cy, pRad, rot, withAlpha(pCol, pAlpha), max(0.9, r * (0.016 + f * 0.008)));
+}
+
+// Subtle perspective corner rays converging toward the center void
+for sp = 0, 7 {
+    let a = (sp * 45.0 + sin(time * 0.55) * 6.0) * pi() / 180.0;
+    let x1 = cx + cos(a) * r * 1.06;
+    let y1 = cy + sin(a) * r * 1.06;
+    let x2 = cx + cos(a + 0.96) * r * 0.44;
+    let y2 = cy + sin(a + 0.96) * r * 0.44;
+    drawLine(withAlpha(cyanC, 42 * alpha), max(0.7, r * 0.009), x1, y1, x2, y2);
+}
+
+// Three floating depth-separated neon time progress arcs
+let rHr = r * 0.88;
+let rMn = r * 0.71;
+let rSc = r * 0.55;
+let hrSweep = (mod(hour12, 12) + minSmooth / 60.0) / 12.0 * 360.0;
+let mnSweep = minSmooth / 60.0 * 360.0;
+let scSweep = secSmooth / 60.0 * 360.0;
+
+// Soft outer glow arcs + razor-sharp neon cores
+drawArc(withAlpha(cyanC, 75 * alpha), r * 0.11, cx - rHr, cy - rHr, rHr * 2.0, rHr * 2.0, -90.0, max(4.0, hrSweep));
+drawArc(cyanC, max(1.6, r * 0.036), cx - rHr, cy - rHr, rHr * 2.0, rHr * 2.0, -90.0, max(4.0, hrSweep));
+
+drawArc(withAlpha(magC, 75 * alpha), r * 0.10, cx - rMn, cy - rMn, rMn * 2.0, rMn * 2.0, -90.0, max(4.0, mnSweep));
+drawArc(magC, max(1.5, r * 0.032), cx - rMn, cy - rMn, rMn * 2.0, rMn * 2.0, -90.0, max(4.0, mnSweep));
+
+if (secondMode > 0) {
+    drawArc(withAlpha(goldC, 82 * alpha), r * 0.085, cx - rSc, cy - rSc, rSc * 2.0, rSc * 2.0, -90.0, max(3.0, scSweep));
+    drawArc(goldC, max(1.2, r * 0.025), cx - rSc, cy - rSc, rSc * 2.0, rSc * 2.0, -90.0, max(3.0, scSweep));
+}
+
+// Crisp floating hollow + glowing digits suspended inside the innermost portal
+let hVal = hour12;
+if (time24 > 0.5) { hVal = hour24; }
+let fSz = r * 0.34;
+drawNumOutline(withAlpha(cyanC, 195 * alpha), max(1.4, r * 0.026), cx, cy - r * 0.16, fSz, hVal, 2, 1);
+drawNum(inkC, cx, cy + r * 0.17, fSz * 0.88, min, 2, 1);

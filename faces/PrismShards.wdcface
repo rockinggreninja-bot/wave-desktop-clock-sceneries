@@ -1,0 +1,109 @@
+// @name Prism Shards
+// @author rockinggreninja-bot
+
+// Abstract exploded stained-glass crystal sundial sculpture
+// No circular frame! Active Hour shard bursts outward with blazing iridescent color
+
+let edgeC = blend(rgba(22, 26, 38, 175 * alpha), rgba(242, 248, 255, 195 * alpha), darkMix);
+let curH = mod(hour12, 12);
+let mDeg = minSmooth * 6.0;
+let sDeg = secSmooth * 6.0;
+
+// 12 faceted floating prism shards arranged radially
+for i = 0, 11 {
+    let angDeg = i * 30.0 - 90.0;
+    let rad = angDeg * pi() / 180.0;
+    let cA = cos(rad);
+    let sA = sin(rad);
+    let px = -sA;
+    let py = cA;
+
+    let isActive = 0;
+    if (i == curH) { isActive = 1; }
+
+    let r0 = r * 0.36;
+    let r1 = r * (0.76 + mod(i * 7, 3) * 0.10);
+    let wS = r * (0.12 + mod(i * 5, 3) * 0.025);
+    if (isActive == 1) {
+        r0 = r * 0.28;
+        r1 = r * 1.12;
+        wS = r * 0.18;
+    }
+
+    let hueI = mod(i / 12.0 + 0.52, 1.0);
+    let a1 = 122 * alpha;
+    let sat1 = 0.62;
+    let lt1 = 0.52;
+    let a2 = 72 * alpha;
+    let lt2 = 0.72;
+    let edgeA = 105 * alpha;
+    let edgeW = max(0.7, r * 0.011);
+    if (darkMix > 0.5) {
+        lt1 = 0.46;
+        lt2 = 0.78;
+    }
+    if (isActive == 1) {
+        a1 = 235 * alpha;
+        sat1 = 0.85;
+        a2 = 195 * alpha;
+        edgeA = 225 * alpha;
+        edgeW = max(1.3, r * 0.022);
+        if (darkMix > 0.5) {
+            lt1 = 0.66;
+        } else {
+            lt1 = 0.56;
+        }
+    }
+    let fillA = hsl(a1, hueI, sat1, lt1);
+    let fillB = hsl(a2, mod(hueI + 0.08, 1.0), 0.72, lt2);
+
+    // Split each shard into two contrasting triangular crystal facets!
+    let tipX = cx + cA * r1;
+    let tipY = cy + sA * r1;
+    let basX = cx + cA * r0;
+    let basY = cy + sA * r0;
+    let midR = r0 + (r1 - r0) * 0.36;
+    let lfX = cx + cA * midR + px * wS;
+    let lfY = cy + sA * midR + py * wS;
+    let rtX = cx + cA * midR - px * wS;
+    let rtY = cy + sA * midR - py * wS;
+
+    if (isActive == 1) {
+        fillGradEllipse(withAlpha(fillA, 125 * alpha), rgba(255, 255, 255, 0), tipX - r * 0.24, tipY - r * 0.24, r * 0.48, r * 0.48);
+    }
+
+    fillTri(fillA, basX, basY, lfX, lfY, tipX, tipY);
+    fillTri(fillB, basX, basY, tipX, tipY, rtX, rtY);
+    drawPoly(withAlpha(edgeC, edgeA), edgeW, basX, basY, lfX, lfY, tipX, tipY, rtX, rtY);
+}
+
+// Floating diamond kite pointer for MINUTE
+let mRad = (mDeg - 90.0) * pi() / 180.0;
+let mC = cos(mRad); let mS = sin(mRad);
+let mPX = -mS; let mPY = mC;
+let mTipX = cx + mC * r * 0.96;
+let mTipY = cy + mS * r * 0.96;
+let mTailX = cx - mC * r * 0.18;
+let mTailY = cy - mS * r * 0.18;
+let mSideX = cx + mC * r * 0.24;
+let mSideY = cy + mS * r * 0.24;
+fillPoly(mainCol, mTailX, mTailY, mSideX + mPX * r * 0.068, mSideY + mPY * r * 0.068, mTipX, mTipY, mSideX - mPX * r * 0.068, mSideY - mPY * r * 0.068);
+drawPoly(edgeC, max(0.8, r * 0.012), mTailX, mTailY, mSideX + mPX * r * 0.068, mSideY + mPY * r * 0.068, mTipX, mTipY, mSideX - mPX * r * 0.068, mSideY - mPY * r * 0.068);
+
+// Razor-sharp floating laser needle + diamond satellite for SECOND
+if (secondMode > 0) {
+    let sRad = (sDeg - 90.0) * pi() / 180.0;
+    let sC = cos(sRad); let sS = sin(sRad);
+    let sx = cx + sC * r * 1.02;
+    let sy = cy + sS * r * 1.02;
+    drawLineCap(secCol, max(1.1, r * 0.019), cx - sC * r * 0.22, cy - sS * r * 0.22, sx, sy);
+    let dR = r * 0.068;
+    fillPoly(secCol, sx, sy - dR, sx + dR * 0.72, sy, sx, sy + dR, sx - dR * 0.72, sy);
+    fillEllipse(rgba(255, 255, 255, 235 * alpha), sx - dR * 0.24, sy - dR * 0.24, dR * 0.48, dR * 0.48);
+}
+
+// Faceted crystal core diamond
+let cR = r * 0.14;
+fillPoly(accentCol, cx, cy - cR, cx + cR, cy, cx, cy + cR, cx - cR, cy);
+fillTri(rgba(255, 255, 255, 165 * alpha), cx, cy - cR, cx + cR, cy, cx, cy);
+drawPoly(edgeC, max(1.0, r * 0.018), cx, cy - cR, cx + cR, cy, cx, cy + cR, cx - cR, cy);

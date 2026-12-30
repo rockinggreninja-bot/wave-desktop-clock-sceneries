@@ -30,7 +30,7 @@ An animated layered-wave desktop clock widget for **Windows** powered by **Windh
 
 ---
 
-## Sceneries Pack (9 `.wdcscene` Files)
+## Sceneries Pack (10 `.wdcscene` Files)
 
 - **[Download `all-sceneries.zip` (Latest Pack)](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/all-sceneries.zip)** — includes every `.wdcscene` file in a single zip.
 
@@ -43,19 +43,6 @@ An animated layered-wave desktop clock widget for **Windows** powered by **Windh
    ```
    *(Or click **Import** in Settings Island → **Sceneries & Gallery**.)*
 3. Click **Refresh** in **Sceneries & Gallery** and select your scenery!
-
-| Scenery | Slot | Download | Description |
-| :--- | :--- | :--- | :--- |
-| **Harbor Village & Fishing Pier** | Foreground (`shore1`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Harbor.wdcscene) · [View](./sceneries/Harbor.wdcscene) | Cottages, stone quay, wave-floating boats, fisherman 5-species catch loop, cat play-fetch-eat-sleep state machine, seagull & night watchman |
-| **Cozy Waterfront Boardwalk** | Foreground (`shore1`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Boardwalk.wdcscene) · [View](./sceneries/Boardwalk.wdcscene) | Elevated 2-lane timber boardwalk with viewer-side wrought-iron railing & glowing globe bollards, café umbrellas with sipping patrons & fairy lights, strolling couple, teal cruiser cyclist, signpost with swaying lifebuoy, guitar busker, bench reader, rain puddle ripples & 3D depth shading |
-| **Modern City Skyline** | Background (`shore2`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/City.wdcscene) · [View](./sceneries/City.wdcscene) | Layered skyline with curved glass tower sun-glint, wind turbine, rooftop crane, steam wisps, animated night windows, pedestrians/cyclists (umbrellas in Rain/Storm), full Snow mode & interactive animations |
-| **Twin-Tower Bridge** | Background (`shore2`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Bridge.wdcscene) · [View](./sceneries/Bridge.wdcscene) | Reference-matched Gothic twin towers, London Eye, Big Ben, Shard, Gherkin, St. Paul's, Victorian townhouses, twinkling night skyline lights, uninterruptible `2.6×` traffic clearing, `76°` drawbridge & slow diagonal cruise ship riding live Wave 1 |
-| **Autumn Windmill** | Background (`shore2`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/AutumnWindmill.wdcscene) · [View](./sceneries/AutumnWindmill.wdcscene) | Rotating wooden sails, horizon scarecrow with visiting crow, grain wagon, miller crate-delivery loop, pumpkin gatherer, cottage resident & sleeping dog, drifting leaves & reflections |
-| **Desert Oasis & Caravan** | Panorama (`shore3`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Desert.wdcscene) · [View](./sceneries/Desert.wdcscene) | Rounded desert dunes, Kasbah fortress, day caravan & tumbleweed, night campfire with sitting nomad & resting camels, gazelle & warm Haze mode |
-| **Grand Mansion & Rose Garden** | Panorama (`shore3`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Mansion.wdcscene) · [View](./sceneries/Mansion.wdcscene) | Classical mansion, cypress trees, rose gazebo, 3-tier fountain, Victorian couple (parasol in Rain/Storm), girl Swing ↔ Fountain state machine with pigeon/butterfly interactions, white swan & ambient butterflies |
-| **Seaside Carnival, Circus & Coaster** | Panorama (`shore3`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Carnival.wdcscene) · [View](./sceneries/Carnival.wdcscene) | Closed-loop twin-hill roller coaster, Ferris wheel, Big-Top, teal carousel, shooting gallery, juggling joker, unicyclist, night fire breather & 10s fireworks |
-| **Sakura Shrine** | Panorama (`shore3`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/SakuraShrine.wdcscene) · [View](./sceneries/SakuraShrine.wdcscene) | Shinto Haiden shrine & Mount Fuji, crimson Torii gate, carved `tōrō` lanterns, sacred white Inari kitsune walking the wall at night, calico cat by day, uninterruptible directional sakura breeze, pond koi & Wave 1 reflections |
-| **Beach Festival & Night Party** | Background (`shore2`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/BeachParty.wdcscene) · [View](./sceneries/BeachParty.wdcscene) | Thatched Tiki bar with patrons, wooden stage & guitarist, tall lifeguard watch tower, festoon lights, drink cart, cozy bonfire, night dancers, smooth click interactions & seamless `shore1` overlay |
 
 *(Built-in default sceneries inside the mod are **Animated Beach & People** for `shore1` and **Animated Coastal Forest** for `shore2`.)*
 
@@ -77,52 +64,72 @@ Import via Settings Island → **Clock Faces Gallery** → **Import**, or copy i
 ### Harbor Village & Fishing Pier (`shore1`)
 ![Harbor Village & Fishing Pier — 6 Modes](./previews/Harbor.png)
 
+Cottages, stone quay, wave-floating boats, fisherman 5-species catch loop, cat play-fetch-eat-sleep state machine, seagull & night watchman.
+
 **[⬇️ Download `Harbor.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Harbor.wdcscene)** · [View Script](./sceneries/Harbor.wdcscene)
+
+### Cozy Waterfront Boardwalk (`shore1`)
+![Cozy Waterfront Boardwalk — 6 Modes](./previews/Boardwalk.png)
+
+Elevated 2-lane timber boardwalk with viewer-side wrought-iron railing & glowing globe bollards, café umbrellas with sipping patrons & fairy lights, strolling couple, teal cruiser cyclist, signpost with swaying lifebuoy, guitar busker, bench reader, rain puddle ripples & 3D depth shading.
+
+**[⬇️ Download `Boardwalk.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Boardwalk.wdcscene)** · [View Script](./sceneries/Boardwalk.wdcscene)
 
 ### Modern City Skyline (`shore2`)
 ![Modern City Skyline — 6 Modes](./previews/City.png)
+
+Layered skyline with curved glass tower sun-glint, wind turbine, rooftop crane, steam wisps, animated night windows, pedestrians/cyclists (umbrellas in Rain/Storm), full Snow mode & interactive animations.
 
 **[⬇️ Download `City.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/City.wdcscene)** · [View Script](./sceneries/City.wdcscene)
 
 ### Twin-Tower Bridge (`shore2`)
 ![Twin-Tower Bridge — 6 Modes](./previews/Bridge.png)
 
+Reference-matched Gothic twin towers, London Eye, Big Ben, Shard, Gherkin, St. Paul's, Victorian townhouses, twinkling night skyline lights, uninterruptible `2.6×` traffic clearing, `76°` drawbridge & slow diagonal cruise ship riding live Wave 1.
+
 **[⬇️ Download `Bridge.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Bridge.wdcscene)** · [View Script](./sceneries/Bridge.wdcscene)
 
 ### Autumn Windmill (`shore2`)
 ![Autumn Windmill — 6 Modes](./previews/AutumnWindmill.png)
 
+Rotating wooden sails, horizon scarecrow with visiting crow, grain wagon, miller crate-delivery loop, pumpkin gatherer, cottage resident & sleeping dog, drifting leaves & reflections.
+
 **[⬇️ Download `AutumnWindmill.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/AutumnWindmill.wdcscene)** · [View Script](./sceneries/AutumnWindmill.wdcscene)
+
+### Beach Festival & Night Party (`shore2`)
+![Beach Festival & Night Party — 6 Modes](./previews/BeachParty.png)
+
+Thatched Tiki bar with patrons, wooden stage & guitarist, tall lifeguard watch tower, festoon lights, drink cart, cozy bonfire, night dancers, smooth click interactions & seamless `shore1` overlay.
+
+**[⬇️ Download `BeachParty.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/BeachParty.wdcscene)** · [View Script](./sceneries/BeachParty.wdcscene)
 
 ### Desert Oasis & Caravan (`shore3`)
 ![Desert Oasis & Caravan — 6 Modes](./previews/Desert.png)
+
+Rounded desert dunes, Kasbah fortress, day caravan & tumbleweed, night campfire with sitting nomad & resting camels, gazelle & warm Haze mode.
 
 **[⬇️ Download `Desert.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Desert.wdcscene)** · [View Script](./sceneries/Desert.wdcscene)
 
 ### Grand Mansion & Rose Garden (`shore3`)
 ![Grand Mansion & Rose Garden — 6 Modes](./previews/Mansion.png)
 
+Classical mansion, cypress trees, rose gazebo, 3-tier fountain, Victorian couple (parasol in Rain/Storm), girl Swing ↔ Fountain state machine with pigeon/butterfly interactions, white swan & ambient butterflies.
+
 **[⬇️ Download `Mansion.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Mansion.wdcscene)** · [View Script](./sceneries/Mansion.wdcscene)
 
 ### Seaside Carnival, Circus & Coaster (`shore3`)
 ![Seaside Carnival, Circus & Coaster — 6 Modes](./previews/Carnival.png)
+
+Closed-loop twin-hill roller coaster, Ferris wheel, Big-Top, teal carousel, shooting gallery, juggling joker, unicyclist, night fire breather & 10s fireworks.
 
 **[⬇️ Download `Carnival.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Carnival.wdcscene)** · [View Script](./sceneries/Carnival.wdcscene)
 
 ### Sakura Shrine (`shore3`)
 ![Sakura Shrine — 6 Modes](./previews/SakuraShrine.png)
 
+Shinto Haiden shrine & Mount Fuji, crimson Torii gate, carved `tōrō` lanterns, sacred white Inari kitsune walking the wall at night, calico cat by day, uninterruptible directional sakura breeze, pond koi & Wave 1 reflections.
+
 **[⬇️ Download `SakuraShrine.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/SakuraShrine.wdcscene)** · [View Script](./sceneries/SakuraShrine.wdcscene)
-
-### Beach Festival & Night Party (`shore2`)
-![Beach Festival & Night Party — 6 Modes](./previews/BeachParty.png)
-
-**[⬇️ Download `BeachParty.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/BeachParty.wdcscene)** · [View Script](./sceneries/BeachParty.wdcscene)
-
-### Cozy Waterfront Boardwalk (`shore1`)
-![Cozy Waterfront Boardwalk — 6 Modes](./previews/Boardwalk.png)
-
-**[⬇️ Download `Boardwalk.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Boardwalk.wdcscene)** · [View Script](./sceneries/Boardwalk.wdcscene)
 
 ---
 

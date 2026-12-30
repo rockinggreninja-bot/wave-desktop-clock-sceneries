@@ -54,7 +54,7 @@ An animated layered-wave desktop clock widget for **Windows** powered by **Windh
 | **Grand Mansion & Rose Garden** | Panorama (`shore3`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Mansion.wdcscene) · [View](./sceneries/Mansion.wdcscene) | Classical mansion, cypress trees, rose gazebo, 3-tier fountain, Victorian couple (parasol in Rain/Storm), girl Swing ↔ Fountain state machine with pigeon/butterfly interactions, white swan & ambient butterflies |
 | **Seaside Carnival, Circus & Coaster** | Panorama (`shore3`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Carnival.wdcscene) · [View](./sceneries/Carnival.wdcscene) | Closed-loop twin-hill roller coaster, Ferris wheel, Big-Top, teal carousel, shooting gallery, juggling joker, unicyclist, night fire breather & 10s fireworks |
 | **Sakura Shrine** | Panorama (`shore3`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/SakuraShrine.wdcscene) · [View](./sceneries/SakuraShrine.wdcscene) | Shinto Haiden shrine & Mount Fuji, crimson Torii gate, carved `tōrō` lanterns, sacred white Inari kitsune walking the wall at night, calico cat by day, uninterruptible directional sakura breeze, pond koi & Wave 1 reflections |
-| **Beach Festival & Night Party** | Panorama (`shore3`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/BeachParty.wdcscene) · [View](./sceneries/BeachParty.wdcscene) | Thatched beach bar, festoon string lights, roaring bonfire, dancing crowd & bouncing beach ball |
+| **Beach Festival & Night Party** | Background (`shore2`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/BeachParty.wdcscene) · [View](./sceneries/BeachParty.wdcscene) | Thatched Tiki bar with patrons, wooden stage & guitarist, tall lifeguard watch tower, festoon lights, drink cart, cozy bonfire, night dancers, smooth click interactions & seamless `shore1` overlay |
 
 *(Built-in default sceneries inside the mod are **Animated Beach & People** for `shore1` and **Animated Coastal Forest** for `shore2`.)*
 
@@ -113,7 +113,7 @@ Import via Settings Island → **Clock Faces Gallery** → **Import**, or copy i
 
 **[⬇️ Download `SakuraShrine.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/SakuraShrine.wdcscene)** · [View Script](./sceneries/SakuraShrine.wdcscene)
 
-### Beach Festival & Night Party (`shore3`)
+### Beach Festival & Night Party (`shore2`)
 ![Beach Festival & Night Party — 6 Modes](./previews/BeachParty.png)
 
 **[⬇️ Download `BeachParty.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/BeachParty.wdcscene)** · [View Script](./sceneries/BeachParty.wdcscene)

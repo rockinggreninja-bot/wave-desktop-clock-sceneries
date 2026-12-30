@@ -1,0 +1,583 @@
+// @name Cozy Waterfront Boardwalk
+// @author rockinggreninja-bot
+// @github https://github.com/rockinggreninja-bot
+// @slot shore1
+
+// === Time, Weather & Coordinate System ===
+let night = isNight || stormDark;
+let nMix = clamp(nightMix, 0.0, 1.0);
+let gMix = clamp(goldenMix * 0.90, 0.0, 1.0);
+let wet = (rain + storm > 0.45) || stormDark;
+let snowy = (snow > 0.35) || isSnow;
+
+fn bc(dc, gc, nc) {
+    return blend(blend(dc, nc, nMix), gc, gMix);
+}
+
+let vs = 0.88 * s;
+fn X(xf)  { return ox + W * xf; }
+fn WF(wf) { return W * wf; }
+fn Y(u)   { return wy - u * vs; }
+fn U(u)   { return u * vs; }
+let sdt = clamp(dt, 0.0, 0.05);
+
+// Smooth zero-slope bell envelope (0 -> 1 -> 0)
+fn bellEnv(tLeft) {
+    let c = clamp(1.0 - tLeft, 0.0, 1.0);
+    let sv = sin(c * 3.14159);
+    return sv * sv;
+}
+
+// === State & Smooth Phase-Accumulated Interactions ===
+if (state.initDone < 0.5) {
+    state.initDone = 1.0;
+    state.cafeBoost = 0.0;
+    state.lampWave = 0.0;
+    state.buskBoost = 0.0;
+    state.buoySwing = 0.0;
+    state.readerWave = 0.0;
+    state.bikePhase = 0.28;
+    state.couplePhase = 0.0;
+    state.notePhase = 0.0;
+    state.strumPhase = 0.0;
+    state.gullPhase = 0.15;
+    state.buoyPhase = 0.0;
+}
+if (newClick > 0.5) {
+    if (clickX < 0.30) { state.cafeBoost = 1.0; }
+    else if (clickX < 0.64) { state.lampWave = 1.0; }
+    else if (clickX < 0.74) { state.buoySwing = 1.0; }
+    else if (clickX < 0.85) { state.buskBoost = 1.0; }
+    else { state.readerWave = 1.0; }
+}
+if (state.cafeBoost > 0.0)  { state.cafeBoost  = max(0.0, state.cafeBoost  - sdt * 0.26); }
+if (state.lampWave > 0.0)   { state.lampWave   = max(0.0, state.lampWave   - sdt * 0.22); }
+if (state.buskBoost > 0.0)  { state.buskBoost  = max(0.0, state.buskBoost  - sdt * 0.24); }
+if (state.buoySwing > 0.0)  { state.buoySwing  = max(0.0, state.buoySwing  - sdt * 0.24); }
+if (state.readerWave > 0.0) { state.readerWave = max(0.0, state.readerWave - sdt * 0.28); }
+
+let cafeEnv = bellEnv(state.cafeBoost);
+let lampEnv = bellEnv(state.lampWave);
+let buskEnv = bellEnv(state.buskBoost);
+let buoyEnv = bellEnv(state.buoySwing);
+let readEnv = bellEnv(state.readerWave);
+let hMix = clamp(hoverMix, 0.0, 1.0);
+
+// Smooth phase accumulators (never jump when speed changes!)
+state.bikePhase   = mod(state.bikePhase + sdt * (0.082 + lampEnv * 0.045 + hMix * 0.022), 1.0);
+state.couplePhase = mod(state.couplePhase + sdt * (0.18 + hMix * 0.05), 6.28318);
+state.notePhase   = mod(state.notePhase + sdt * (0.24 + buskEnv * 0.14), 1.0);
+state.strumPhase  = mod(state.strumPhase + sdt * (5.0 + buskEnv * 3.8), 62.8318);
+state.gullPhase   = mod(state.gullPhase + sdt * 0.055, 1.0);
+state.buoyPhase   = mod(state.buoyPhase + sdt * (1.2 + buoyEnv * 2.1), 62.8318);
+
+// === Rich Storybook Waterfront Palette ===
+let ink       = bc(rgba(44, 34, 28, 236),   rgba(48, 30, 22, 238),   rgba(14, 14, 24, 244));
+let inkSoft   = bc(rgba(90, 68, 52, 142),   rgba(84, 58, 42, 152),   rgba(32, 28, 42, 158));
+let deckHi    = bc(rgb(232, 196, 148),      rgb(228, 176, 120),      rgb(118, 98, 86));
+let deckMid   = bc(rgb(208, 168, 118),      rgb(198, 144, 92),       rgb(92, 76, 70));
+let deckD     = bc(rgb(156, 116, 76),       rgb(146, 98, 58),        rgb(62, 50, 48));
+let fasciaC   = bc(rgb(138, 102, 68),       rgb(126, 86, 52),        rgb(52, 42, 42));
+let railIron  = bc(rgb(68, 76, 88),         rgb(64, 66, 80),         rgb(48, 56, 74));
+let railHi    = bc(rgb(122, 134, 148),      rgb(118, 114, 128),      rgb(88, 100, 124));
+let brass     = bc(rgb(208, 168, 86),       rgb(202, 154, 72),       rgb(148, 122, 74));
+let coral     = bc(rgb(234, 120, 98),       rgb(228, 102, 80),       rgb(174, 82, 74));
+let coralDk   = bc(rgb(196, 82, 66),        rgb(188, 68, 52),        rgb(132, 54, 52));
+let cream     = bc(rgb(252, 242, 224),      rgb(248, 228, 196),      rgb(172, 166, 162));
+let woodHi    = bc(rgb(204, 154, 102),      rgb(194, 134, 82),       rgb(112, 84, 66));
+let woodM     = bc(rgb(158, 110, 68),       rgb(148, 90, 52),        rgb(78, 56, 48));
+let woodD     = bc(rgb(108, 72, 42),        rgb(98, 58, 34),         rgb(48, 36, 34));
+let terracotta= bc(rgb(206, 114, 78),       rgb(198, 98, 64),        rgb(132, 70, 56));
+let leafDk    = bc(rgb(48, 106, 52),        rgb(54, 92, 46),         rgb(24, 54, 40));
+let leafHi    = bc(rgb(106, 168, 82),       rgb(114, 148, 68),       rgb(46, 88, 58));
+let flowerR   = bc(rgb(236, 88, 76),        rgb(232, 74, 62),        rgb(192, 68, 64));
+let flowerP   = bc(rgb(244, 146, 174),      rgb(238, 126, 154),      rgb(188, 98, 128));
+let tealBike  = bc(rgb(84, 176, 172),       rgb(80, 152, 150),       rgb(58, 130, 134));
+let amber     = bc(rgb(242, 174, 72),       rgb(234, 150, 56),       rgb(188, 128, 64));
+let glowY     = rgb(255, 238, 146);
+let ropeCol   = bc(rgb(198, 164, 108),      rgb(192, 148, 92),       rgb(124, 104, 78));
+let skin      = bc(rgb(246, 206, 174),      rgb(242, 192, 158),      rgb(190, 156, 138));
+let skinTan   = bc(rgb(218, 168, 128),      rgb(212, 156, 118),      rgb(168, 128, 106));
+let hairDk    = bc(rgb(64, 42, 28),         rgb(58, 36, 24),         rgb(28, 22, 24));
+let hairBr    = bc(rgb(118, 78, 48),        rgb(108, 66, 38),        rgb(62, 42, 32));
+let hairGold  = bc(rgb(214, 170, 74),       rgb(202, 154, 62),       rgb(142, 112, 58));
+let denim     = bc(rgb(84, 118, 156),       rgb(80, 104, 138),       rgb(52, 74, 106));
+let sage      = bc(rgb(132, 158, 122),      rgb(122, 138, 104),      rgb(78, 96, 80));
+let dressC    = bc(rgb(236, 196, 158),      rgb(232, 178, 134),      rgb(168, 138, 116));
+let khaki     = bc(rgb(154, 132, 104),      rgb(144, 116, 86),       rgb(88, 76, 64));
+
+let breeze = sin(time * 1.4) * (0.45 + hMix * 0.45) * s;
+if (wet) { breeze = sin(time * 2.4) * 0.9 * s; }
+
+// === Elevated 3/4 Perspective Lanes (keeps everyone cleanly ABOVE the front rail!) ===
+let deckTopY   = Y(17.2);
+let deckBotY   = Y(6.2);
+let fasciaBotY = wy + 18.0 * s;
+let backY      = Y(15.2);   // Café, signpost, busker, bench, lamp post
+let frontY     = Y(11.6);   // Strolling couple & cyclist (open front lane!)
+
+// =========================================================================
+// Helper: Potted terracotta geranium flower planter
+// =========================================================================
+fn drawPotPlant(px, pyBot, pw, ph) {
+    fillEllipse(rgba(28, 20, 14, 52), px - pw * 0.56, pyBot - 0.8 * s, pw * 1.12, 1.8 * s);
+    fillEllipse(leafDk, px - pw * 0.62, pyBot - ph - 3.8 * s, pw * 1.24, 4.6 * s);
+    fillEllipse(leafHi, px - pw * 0.48, pyBot - ph - 4.8 * s, pw * 0.96, 3.8 * s);
+    drawEllipse(ink, 0.28 * s, px - pw * 0.62, pyBot - ph - 3.8 * s, pw * 1.24, 4.6 * s);
+    fillEllipse(flowerR, px - pw * 0.34 + breeze * 0.3, pyBot - ph - 4.5 * s, 1.8 * s, 1.8 * s);
+    fillEllipse(flowerP, px + pw * 0.08 + breeze * 0.3, pyBot - ph - 5.1 * s, 1.7 * s, 1.7 * s);
+    fillEllipse(flowerR, px + pw * 0.22 + breeze * 0.3, pyBot - ph - 3.6 * s, 1.5 * s, 1.5 * s);
+    fillPoly(terracotta, px - pw * 0.48, pyBot - ph, px + pw * 0.48, pyBot - ph, px + pw * 0.34, pyBot, px - pw * 0.34, pyBot);
+    drawPoly(ink, 0.32 * s, px - pw * 0.48, pyBot - ph, px + pw * 0.48, pyBot - ph, px + pw * 0.34, pyBot, px - pw * 0.34, pyBot);
+    fillRect(terracotta, px - pw * 0.54, pyBot - ph - 0.8 * s, pw * 1.08, 1.4 * s);
+    drawRect(ink, 0.26 * s, px - pw * 0.54, pyBot - ph - 0.8 * s, pw * 1.08, 1.4 * s);
+}
+
+// Helper: Bistro café table + chairs + SEATED sipping patron + fairy-lit umbrella
+fn drawCafeSet(cx, baseY, seed, shirtCol, hairCol, skinCol, sideSign) {
+    let umSway = breeze * 0.55 + sin(time * 1.7 + seed) * 0.25 * s;
+    // Soft table & umbrella ground contact shadow for 3D depth
+    fillEllipse(rgba(28, 20, 14, 48), cx - 12.2 * s, baseY - 1.1 * s, 24.4 * s, 2.8 * s);
+    // Left & right slatted wooden folding chairs
+    for ch = 0, 1 {
+        let dirC = -1.0;
+        if (ch == 1) { dirC = 1.0; }
+        let chX = cx + dirC * 9.2 * s;
+        drawLine(woodD, 0.75 * s, chX - dirC * 2.0 * s, baseY, chX + dirC * 1.4 * s, baseY - 6.6 * s);
+        drawLine(woodD, 0.75 * s, chX + dirC * 1.6 * s, baseY, chX - dirC * 1.2 * s, baseY - 4.0 * s);
+        drawLine(woodM, 1.05 * s, chX - 2.2 * s, baseY - 4.0 * s, chX + 2.2 * s, baseY - 4.0 * s);
+        drawLine(woodHi, 1.15 * s, chX + dirC * 1.4 * s, baseY - 6.6 * s, chX + dirC * 2.2 * s, baseY - 10.2 * s);
+    }
+    // Seated café patron enjoying coffee!
+    let pX = cx + sideSign * 8.4 * s;
+    let sipC = mod(time * 0.34 + seed * 0.7, 1.0);
+    let sipL = 0.0;
+    if (sipC > 0.40 && sipC < 0.78) {
+        let sV = sin(((sipC - 0.40) / 0.38) * 3.14159);
+        sipL = sV * sV;
+    }
+    drawLineCap(ink, 1.8 * s, pX, baseY - 4.2 * s, pX - sideSign * 1.4 * s, baseY - 0.2 * s);
+    drawLineCap(denim, 0.95 * s, pX, baseY - 4.2 * s, pX - sideSign * 1.4 * s, baseY - 0.2 * s);
+    fillRoundRect(shirtCol, pX - 1.7 * s, baseY - 10.2 * s, 3.4 * s, 5.6 * s, 0.7 * s);
+    drawRoundRect(ink, 0.28 * s, pX - 1.7 * s, baseY - 10.2 * s, 3.4 * s, 5.6 * s, 0.7 * s);
+    fillEllipse(skinCol, pX - 1.5 * s, baseY - 13.4 * s, 3.0 * s, 3.0 * s);
+    drawEllipse(ink, 0.28 * s, pX - 1.5 * s, baseY - 13.4 * s, 3.0 * s, 3.0 * s);
+    fillPie(hairCol, pX - 1.6 * s, baseY - 13.6 * s, 3.2 * s, 2.0 * s, 180.0, 180.0);
+    let gCupX = pX - sideSign * (2.2 - max(sipL, cafeEnv) * 0.9) * s;
+    let gCupY = baseY - 8.6 * s - max(sipL, cafeEnv) * 2.5 * s;
+    drawLineCap(ink, 1.4 * s, pX - sideSign * 0.8 * s, baseY - 9.0 * s, gCupX, gCupY + 0.5 * s);
+    drawLineCap(skinCol, 0.75 * s, pX - sideSign * 0.8 * s, baseY - 9.0 * s, gCupX, gCupY + 0.5 * s);
+    fillRect(cream, gCupX - 0.75 * s, gCupY - 0.8 * s, 1.5 * s, 1.5 * s);
+    drawRect(ink, 0.20 * s, gCupX - 0.75 * s, gCupY - 0.8 * s, 1.5 * s, 1.5 * s);
+    // Round wooden table & pedestal base
+    drawLine(woodD, 1.1 * s, cx, baseY - 1.0 * s, cx, baseY - 7.8 * s);
+    drawLine(woodD, 0.9 * s, cx - 3.6 * s, baseY, cx + 3.6 * s, baseY);
+    fillEllipse(woodHi, cx - 5.8 * s, baseY - 8.6 * s, 11.6 * s, 2.2 * s);
+    drawEllipse(ink, 0.32 * s, cx - 5.8 * s, baseY - 8.6 * s, 11.6 * s, 2.2 * s);
+    // Table espresso cup + saucer + rising steam wisps
+    let cupX = cx - sideSign * 2.0 * s;
+    let cupY = baseY - 9.8 * s;
+    fillRect(cream, cupX - 0.9 * s, cupY, 1.8 * s, 1.5 * s);
+    drawRect(ink, 0.22 * s, cupX - 0.9 * s, cupY, 1.8 * s, 1.5 * s);
+    for st = 0, 1 {
+        let su = mod(time * (0.42 + cafeEnv * 0.32) + st * 0.5 + seed, 1.0);
+        let sa = smoothstep(0.0, 0.25, su) * smoothstep(1.0, 0.45, su) * (120.0 + cafeEnv * 85.0);
+        fillEllipse(rgba(252, 248, 242, sa), cupX + sin(time * 2.5 + st) * 0.7 * s - 0.55 * s, cupY - 1.2 * s - su * (4.5 + cafeEnv * 2.4) * s, 1.1 * s, 1.1 * s);
+    }
+    // Umbrella pole + striped coral & cream canopy
+    let uTopY = baseY - 26.2 * s;
+    drawLine(woodD, 0.95 * s, cx, baseY - 8.2 * s, cx + umSway * 0.4, uTopY);
+    let uCX = cx + umSway * 0.4;
+    // Soft warm fairy lights tucked underneath umbrella at Night/Sunset!
+    if (night || gMix > 0.25) {
+        let fA = (145.0 + cafeEnv * 55.0) * clamp(nMix + gMix * 0.55, 0.0, 1.0);
+        fillGradEllipse(rgba(255, 214, 112, clamp(fA, 0.0, 220.0)), rgba(255, 148, 36, 0), uCX - 11.0 * s, uTopY + 1.0 * s, 22.0 * s, 11.0 * s);
+        for fl = 0, 2 {
+            let flx = uCX + (fl - 1.0) * 6.5 * s;
+            fillEllipse(glowY, flx - 0.8 * s, uTopY + 5.6 * s, 1.6 * s, 1.6 * s);
+        }
+    }
+    for sl = 0, 5 {
+        let x0 = uCX - 14.0 * s + sl * 4.66 * s;
+        let x1 = x0 + 4.66 * s;
+        let sCol = coral;
+        if (sl % 2 == 1) { sCol = cream; }
+        fillPoly(sCol, uCX, uTopY - 2.6 * s, x0, uTopY + 5.2 * s, x1, uTopY + 5.2 * s);
+        drawPoly(ink, 0.24 * s, uCX, uTopY - 2.6 * s, x0, uTopY + 5.2 * s, x1, uTopY + 5.2 * s);
+        fillEllipse(sCol, x0, uTopY + 4.2 * s, 4.66 * s, 2.0 * s);
+    }
+    if (snowy) {
+        fillPie(rgba(244, 248, 255, 224), uCX - 13.5 * s, uTopY - 2.6 * s, 27.0 * s, 12.2 * s, 180.0, 180.0);
+    }
+    fillEllipse(woodM, uCX - 0.9 * s, uTopY - 3.6 * s, 1.8 * s, 1.8 * s);
+}
+
+// =========================================================================
+// 1. Wide Elevated Wooden Boardwalk Deck & Pier Fascia (clear of Wave 1!)
+// =========================================================================
+fillGradRect(deckMid, deckHi, ox, deckTopY, W, deckBotY - deckTopY);
+// Subtle perspective-fanned vertical plank seams + wood grain streaks
+for pl = 0, 26 {
+    let t = pl / 26.0;
+    let xTop = ox + W * t;
+    let xBot = ox + W * (0.5 + (t - 0.5) * 1.07);
+    drawLine(inkSoft, 0.34 * s, xTop, deckTopY, xBot, deckBotY);
+}
+for gr = 0, 6 {
+    let gx = X(0.06 + mod(gr * 0.147, 0.88));
+    let gy = lerp(deckTopY, deckBotY, 0.25 + mod(gr * 0.31, 0.55));
+    drawLine(inkSoft, 0.24 * s, gx, gy, gx + 10.0 * s, gy);
+}
+drawLine(ink, 0.50 * s, ox, deckTopY, ox + W, deckTopY);
+// Subtle back-edge ambient occlusion band separating boardwalk from shore2 background
+fillGradRect(rgba(22, 16, 12, 46), rgba(22, 16, 12, 0), ox, deckTopY, W, U(2.8));
+// Horizontal timber fascia beam + dark pier pilings dipping into Wave 1
+fillGradRect(deckD, fasciaC, ox, deckBotY, W, fasciaBotY - deckBotY);
+// Crisp overhang drop shadow directly under the front deck lip!
+fillGradRect(rgba(16, 12, 10, 118), rgba(16, 12, 10, 0), ox, deckBotY, W, 3.6 * s);
+// Soft railing contact shadow strip along the front edge of the planks
+fillGradRect(rgba(22, 16, 12, 0), rgba(22, 16, 12, 56), ox, deckBotY - 2.6 * s, W, 2.6 * s);
+drawLine(ink, 0.65 * s, ox, deckBotY, ox + W, deckBotY);
+for pil = 0, 7 {
+    let ppx = X(0.06 + pil * 0.125);
+    fillRect(woodD, ppx - 2.2 * s, deckBotY + 0.5 * s, 4.4 * s, fasciaBotY - deckBotY);
+    drawLine(ink, 0.35 * s, ppx - 2.2 * s, deckBotY + 0.5 * s, ppx - 2.2 * s, fasciaBotY);
+    drawLine(ink, 0.35 * s, ppx + 2.2 * s, deckBotY + 0.5 * s, ppx + 2.2 * s, fasciaBotY);
+    fillEllipse(inkSoft, ppx - 1.0 * s, deckBotY + 2.2 * s, 0.75 * s, 0.75 * s);
+    fillEllipse(inkSoft, ppx + 0.4 * s, deckBotY + 2.2 * s, 0.75 * s, 0.75 * s);
+}
+
+// Warm radial light pools cast onto wooden planks at Night / Sunset / Rain!
+if (night || gMix > 0.25 || wet) {
+    let pA = 62.0 * max(nMix, max(gMix * 0.55, 0.35));
+    for gl = 0, 6 {
+        let gpx = X(0.04 + gl * 0.151);
+        fillGradEllipse(rgba(255, 214, 112, pA), rgba(255, 148, 36, 0), gpx - 13.0 * s, deckBotY - 6.8 * s, 26.0 * s, 8.2 * s);
+    }
+    fillGradEllipse(rgba(255, 214, 112, pA * 1.15), rgba(255, 148, 36, 0), X(0.956) - 16.0 * s, backY - 3.5 * s, 32.0 * s, 9.5 * s);
+}
+
+// Shimmering Rain/Storm puddles with expanding raindrop ripple rings!
+if (wet) {
+    let pd1X = X(0.44);
+    let pd2X = X(0.64);
+    fillEllipse(rgba(116, 148, 178, 86), pd1X - 9.0 * s, frontY - 0.8 * s, 18.0 * s, 2.8 * s);
+    fillEllipse(rgba(255, 226, 138, 52), pd1X - 4.0 * s, frontY - 0.3 * s, 8.0 * s, 1.4 * s);
+    fillEllipse(rgba(116, 148, 178, 78), pd2X - 7.5 * s, frontY - 0.5 * s, 15.0 * s, 2.4 * s);
+    for rp = 0, 1 {
+        let ru = mod(time * 0.85 + rp * 0.5, 1.0);
+        let rpx = pd1X + (rp - 0.5) * 4.5 * s;
+        if (rp == 1) { rpx = pd2X; }
+        let rw = (2.0 + ru * 7.5) * s;
+        let rh = (0.7 + ru * 1.8) * s;
+        drawEllipse(rgba(220, 238, 255, (1.0 - ru) * 165.0), 0.35 * s, rpx - rw * 0.5, frontY + 0.5 * s - rh * 0.5, rw, rh);
+    }
+}
+// Lazy gliding seagull overhead in Day/Sunset
+if (!night && !wet && state.gullPhase < 0.78) {
+    let gu = state.gullPhase / 0.78;
+    let gX = ox + lerp(-12.0 * s, W + 12.0 * s, gu);
+    let gY = Y(40.0) - sin(gu * 3.14159) * 8.0 * s;
+    let gFlap = sin(time * 5.8) * 1.6 * s;
+    drawLineCap(rgba(250, 248, 242, 220), 0.75 * s, gX - 3.0 * s, gY - gFlap, gX, gY);
+    drawLineCap(rgba(250, 248, 242, 220), 0.75 * s, gX, gY, gX + 3.0 * s, gY - gFlap);
+}
+if (snowy) {
+    fillRect(rgba(238, 246, 255, 165), ox, deckTopY, W, U(3.2));
+}
+
+// =========================================================================
+// 2. BACK LANE (Café Nook + Patrons, Chalkboard, Signpost + Rope, Busker,
+//    Bench Reader, Victorian Lamp Post & Right Flower Pot)
+// =========================================================================
+drawPotPlant(X(0.024), backY + 0.4 * s, 4.8 * s, 4.4 * s);
+drawCafeSet(X(0.114), backY + 0.5 * s, 0.4, sage, hairBr, skin, -1.0);
+// Tiny A-frame wooden café menu chalkboard between the two tables!
+let mbX = X(0.184);
+fillPoly(woodD, mbX - 2.6 * s, backY + 0.2 * s, mbX - 1.6 * s, backY - 8.4 * s, mbX + 1.6 * s, backY - 8.4 * s, mbX + 2.6 * s, backY + 0.2 * s);
+fillRect(railIron, mbX - 1.8 * s, backY - 7.6 * s, 3.6 * s, 5.2 * s);
+drawLine(cream, 0.4 * s, mbX - 1.0 * s, backY - 6.2 * s, mbX + 1.0 * s, backY - 6.2 * s);
+drawLine(cream, 0.4 * s, mbX - 0.8 * s, backY - 4.8 * s, mbX + 0.8 * s, backY - 4.8 * s);
+drawCafeSet(X(0.258), backY + 0.5 * s, 2.2, coral, hairGold, skinTan, 1.0);
+drawPotPlant(X(0.340), backY + 0.4 * s, 4.4 * s, 4.0 * s);
+
+// Wooden signpost + lifebuoy ring + coiled nautical rope & brass cleat!
+let sgX = X(0.692);
+fillRect(woodM, sgX - 1.6 * s, backY - 26.8 * s, 3.2 * s, 27.0 * s);
+drawRect(ink, 0.34 * s, sgX - 1.6 * s, backY - 26.8 * s, 3.2 * s, 27.0 * s);
+fillPoly(woodHi, sgX - 2.2 * s, backY - 25.0 * s, sgX + 6.4 * s, backY - 25.0 * s, sgX + 8.4 * s, backY - 23.6 * s, sgX + 6.4 * s, backY - 22.2 * s, sgX - 2.2 * s, backY - 22.2 * s);
+drawPoly(ink, 0.28 * s, sgX - 2.2 * s, backY - 25.0 * s, sgX + 6.4 * s, backY - 25.0 * s, sgX + 8.4 * s, backY - 23.6 * s, sgX + 6.4 * s, backY - 22.2 * s, sgX - 2.2 * s, backY - 22.2 * s);
+fillPoly(woodL, sgX + 2.2 * s, backY - 21.4 * s, sgX - 6.0 * s, backY - 21.4 * s, sgX - 8.0 * s, backY - 20.0 * s, sgX - 6.0 * s, backY - 18.6 * s, sgX + 2.2 * s, backY - 18.6 * s);
+drawPoly(ink, 0.28 * s, sgX + 2.2 * s, backY - 21.4 * s, sgX - 6.0 * s, backY - 21.4 * s, sgX - 8.0 * s, backY - 20.0 * s, sgX - 6.0 * s, backY - 18.6 * s, sgX + 2.2 * s, backY - 18.6 * s);
+let lbSway = sin(state.buoyPhase) * (0.35 + buoyEnv * 1.15) * s;
+if (wet) { lbSway = lbSway * 1.45; }
+let lbX = sgX + lbSway;
+let lbY = backY - 12.2 * s;
+fillEllipse(cream, lbX - 4.3 * s, lbY - 4.3 * s, 8.6 * s, 8.6 * s);
+drawArc(coralDk, 1.9 * s, lbX - 3.2 * s, lbY - 3.2 * s, 6.4 * s, 6.4 * s, 0.0, 90.0);
+drawArc(coralDk, 1.9 * s, lbX - 3.2 * s, lbY - 3.2 * s, 6.4 * s, 6.4 * s, 180.0, 90.0);
+drawEllipse(ink, 0.32 * s, lbX - 4.3 * s, lbY - 4.3 * s, 8.6 * s, 8.6 * s);
+fillEllipse(woodM, lbX - 1.7 * s, lbY - 1.7 * s, 3.4 * s, 3.4 * s);
+drawEllipse(ink, 0.26 * s, lbX - 1.7 * s, lbY - 1.7 * s, 3.4 * s, 3.4 * s);
+// Coiled nautical hemp rope & tiny brass cleat beside signpost
+fillEllipse(ropeCol, sgX + 3.0 * s, backY - 1.8 * s, 4.6 * s, 2.0 * s);
+drawEllipse(ink, 0.26 * s, sgX + 3.0 * s, backY - 1.8 * s, 4.6 * s, 2.0 * s);
+drawLine(brass, 0.9 * s, sgX - 4.6 * s, backY - 0.8 * s, sgX - 2.2 * s, backY - 0.8 * s);
+
+// Street Busker (elevated backY so face & guitar sit WAY above the front rail!)
+let buX = X(0.788);
+let buSway = sin(state.strumPhase * 0.4) * 0.55 * s;
+let strum = sin(state.strumPhase) * 0.85 * s;
+fillEllipse(rgba(28, 20, 14, 52), buX - 3.6 * s, backY - 0.8 * s, 7.2 * s, 1.8 * s);
+drawLine(woodD, 0.8 * s, buX - 2.2 * s, backY, buX - 1.6 * s, backY - 6.4 * s);
+drawLine(woodD, 0.8 * s, buX + 2.2 * s, backY, buX + 1.6 * s, backY - 6.4 * s);
+fillRect(woodM, buX - 2.8 * s, backY - 7.2 * s, 5.6 * s, 1.4 * s);
+drawLineCap(ink, 2.1 * s, buX - 1.0 * s, backY - 6.0 * s, buX - 1.2 * s, backY - 0.2 * s);
+drawLineCap(ink, 2.1 * s, buX + 1.4 * s, backY - 6.0 * s, buX + 2.2 * s, backY - 0.2 * s);
+drawLineCap(denim, 1.15 * s, buX - 1.0 * s, backY - 6.0 * s, buX - 1.2 * s, backY - 0.2 * s);
+drawLineCap(denim, 1.15 * s, buX + 1.4 * s, backY - 6.0 * s, buX + 2.2 * s, backY - 0.2 * s);
+fillRoundRect(sage, buX - 2.0 * s + buSway * 0.3, backY - 12.6 * s, 4.0 * s, 6.2 * s, 0.8 * s);
+drawRoundRect(ink, 0.30 * s, buX - 2.0 * s + buSway * 0.3, backY - 12.6 * s, 4.0 * s, 6.2 * s, 0.8 * s);
+fillEllipse(skin, buX - 1.65 * s + buSway * 0.4, backY - 16.0 * s, 3.3 * s, 3.3 * s);
+drawEllipse(ink, 0.28 * s, buX - 1.65 * s + buSway * 0.4, backY - 16.0 * s, 3.3 * s, 3.3 * s);
+fillPie(hairBr, buX - 1.75 * s + buSway * 0.4, backY - 16.2 * s, 3.5 * s, 2.2 * s, 180.0, 180.0);
+// Bright amber figure-8 acoustic guitar
+let ggX = buX + 0.6 * s + buSway * 0.3;
+let ggY = backY - 8.2 * s;
+drawLine(ink, 1.8 * s, ggX + 1.2 * s, ggY + 0.4 * s, ggX + 6.4 * s, ggY - 3.6 * s);
+drawLine(woodHi, 0.9 * s, ggX + 1.2 * s, ggY + 0.4 * s, ggX + 6.4 * s, ggY - 3.6 * s);
+fillEllipse(amber, ggX - 2.6 * s, ggY - 1.8 * s, 4.6 * s, 3.8 * s);
+drawEllipse(ink, 0.30 * s, ggX - 2.6 * s, ggY - 1.8 * s, 4.6 * s, 3.8 * s);
+fillEllipse(amber, ggX - 0.5 * s, ggY - 2.8 * s, 3.4 * s, 2.8 * s);
+drawEllipse(ink, 0.30 * s, ggX - 0.5 * s, ggY - 2.8 * s, 3.4 * s, 2.8 * s);
+fillEllipse(woodD, ggX + 0.4 * s, ggY - 1.9 * s, 1.2 * s, 1.2 * s);
+drawLineCap(ink, 1.6 * s, buX - 1.4 * s + buSway * 0.3, backY - 11.4 * s, ggX - 0.2 * s, ggY - 0.6 * s + strum);
+drawLineCap(skin, 0.85 * s, buX - 1.4 * s + buSway * 0.3, backY - 11.4 * s, ggX - 0.2 * s, ggY - 0.6 * s + strum);
+// Open velvet-lined guitar case with tiny gold coins
+let gcX = buX + 6.2 * s;
+fillRoundRect(woodD, gcX - 4.0 * s, backY - 2.2 * s, 8.0 * s, 2.4 * s, 0.8 * s);
+fillEllipse(coralDk, gcX - 3.0 * s, backY - 1.8 * s, 6.0 * s, 1.6 * s);
+fillEllipse(glowY, gcX - 1.2 * s, backY - 1.2 * s, 1.0 * s, 0.8 * s);
+fillEllipse(glowY, gcX + 0.6 * s, backY - 1.4 * s, 1.0 * s, 0.8 * s);
+// Tiny gold coin glint sparkle on click!
+if (buskEnv > 0.10) {
+    fillEllipse(rgba(255, 248, 178, buskEnv * 235.0), gcX - 0.6 * s, backY - 2.6 * s - buskEnv * 1.4 * s, 2.0 * s, 2.0 * s);
+}
+// Gently drifting musical notes
+for mn = 0, 2 {
+    let mu = mod(state.notePhase + mn * 0.33, 1.0);
+    let nx = buX + 3.0 * s + sin(time * 1.6 + mn * 2.1) * 5.0 * s;
+    let ny = backY - 16.0 * s - mu * 16.0 * s;
+    let na = smoothstep(0.0, 0.22, mu) * smoothstep(1.0, 0.50, mu) * (135.0 + buskEnv * 95.0);
+    let nCol = bc(rgba(52, 42, 34, na), rgba(74, 48, 28, na), rgba(255, 228, 128, na));
+    fillEllipse(nCol, nx, ny, 2.1 * s, 1.6 * s);
+    drawLine(nCol, 0.45 * s, nx + 1.9 * s, ny + 0.6 * s, nx + 1.9 * s, ny - 3.8 * s);
+}
+
+// Wooden park bench & reader with warm coffee cup (0.892*W)
+let bnX = X(0.892);
+fillEllipse(rgba(28, 20, 14, 52), bnX - 11.4 * s, backY - 0.8 * s, 22.8 * s, 2.2 * s);
+fillRect(woodM, bnX - 10.2 * s, backY - 11.4 * s, 20.4 * s, 2.2 * s);
+fillRect(woodHi, bnX - 10.2 * s, backY - 8.8 * s, 20.4 * s, 2.0 * s);
+drawLine(railIron, 1.0 * s, bnX - 8.8 * s, backY, bnX - 8.8 * s, backY - 12.0 * s);
+drawLine(railIron, 1.0 * s, bnX + 8.8 * s, backY, bnX + 8.8 * s, backY - 12.0 * s);
+fillRect(woodL, bnX - 10.8 * s, backY - 6.8 * s, 21.6 * s, 1.8 * s);
+drawRect(ink, 0.30 * s, bnX - 10.8 * s, backY - 6.8 * s, 21.6 * s, 1.8 * s);
+if (snowy) {
+    fillRect(rgba(244, 248, 255, 220), bnX - 10.2 * s, backY - 12.0 * s, 20.4 * s, 1.2 * s);
+}
+let rdX = bnX + 2.4 * s;
+drawLineCap(ink, 2.0 * s, rdX - 0.6 * s, backY - 6.0 * s, rdX + 0.4 * s, backY - 0.2 * s);
+drawLineCap(denim, 1.05 * s, rdX - 0.6 * s, backY - 6.0 * s, rdX + 0.4 * s, backY - 0.2 * s);
+fillRoundRect(amber, rdX - 1.9 * s, backY - 11.8 * s, 3.8 * s, 5.8 * s, 0.7 * s);
+drawRoundRect(ink, 0.28 * s, rdX - 1.9 * s, backY - 11.8 * s, 3.8 * s, 5.8 * s, 0.7 * s);
+fillEllipse(skin, rdX - 1.55 * s, backY - 15.0 * s, 3.1 * s, 3.1 * s);
+drawEllipse(ink, 0.28 * s, rdX - 1.55 * s, backY - 15.0 * s, 3.1 * s, 3.1 * s);
+fillPie(hairBr, rdX - 1.65 * s, backY - 15.2 * s, 3.3 * s, 2.0 * s, 180.0, 180.0);
+fillRect(cream, rdX - 0.4 * s, backY - 10.2 * s, 3.8 * s, 2.6 * s);
+drawRect(ink, 0.24 * s, rdX - 0.4 * s, backY - 10.2 * s, 3.8 * s, 2.6 * s);
+// Periodic animated page flip on open book!
+let pgC = mod(time * 0.26, 1.0);
+if (pgC > 0.78 && pgC < 0.94) {
+    let pU = (pgC - 0.78) / 0.16;
+    drawArc(cream, 0.55 * s, rdX + 0.2 * s, backY - 11.4 * s, 2.8 * s, 2.4 * s, 180.0 - pU * 140.0, 75.0);
+}
+// Reader waves briefly on click
+if (readEnv > 0.08) {
+    let rwA = sin(time * 8.0) * 1.2 * s;
+    drawLineCap(ink, 1.45 * s, rdX - 1.6 * s, backY - 10.6 * s, rdX - 3.6 * s + rwA * 0.5, backY - 15.8 * s - readEnv * 1.2 * s);
+    drawLineCap(skin, 0.75 * s, rdX - 1.6 * s, backY - 10.6 * s, rdX - 3.6 * s + rwA * 0.5, backY - 15.8 * s - readEnv * 1.2 * s);
+}
+// Takeaway coffee cup + rising steam wisps!
+fillRect(cream, bnX - 2.6 * s, backY - 8.6 * s, 1.5 * s, 2.0 * s);
+drawRect(ink, 0.22 * s, bnX - 2.6 * s, backY - 8.6 * s, 1.5 * s, 2.0 * s);
+for rs = 0, 1 {
+    let rsu = mod(time * 0.48 + rs * 0.5, 1.0);
+    let rsa = smoothstep(0.0, 0.25, rsu) * smoothstep(1.0, 0.45, rsu) * 125.0;
+    fillEllipse(rgba(252, 248, 242, rsa), bnX - 2.1 * s + sin(time * 2.2 + rs) * 0.6 * s, backY - 9.8 * s - rsu * 4.4 * s, 1.0 * s, 1.0 * s);
+}
+
+// Tall vintage Victorian lamp post + balancing far-right flower pot
+let lpX = X(0.956);
+drawLine(woodD, 1.8 * s, lpX, backY, lpX, backY - 22.8 * s);
+fillPoly(woodM, lpX - 2.4 * s, backY - 22.8 * s, lpX + 2.4 * s, backY - 22.8 * s, lpX + 1.8 * s, backY - 26.8 * s, lpX - 1.8 * s, backY - 26.8 * s);
+if (night || gMix > 0.25 || wet) {
+    let lA = 165.0 * max(nMix, max(gMix * 0.65, 0.45));
+    fillGradEllipse(rgba(255, 224, 128, lA), rgba(255, 168, 42, 0), lpX - 8.5 * s, backY - 31.5 * s, 17.0 * s, 17.0 * s);
+}
+fillRect(glowY, lpX - 1.2 * s, backY - 26.2 * s, 2.4 * s, 3.0 * s);
+fillPoly(railIron, lpX - 2.8 * s, backY - 26.8 * s, lpX, backY - 29.2 * s, lpX + 2.8 * s, backY - 26.8 * s);
+drawPotPlant(X(0.980), backY + 0.4 * s, 4.0 * s, 3.8 * s);
+
+// =========================================================================
+// 3. FRONT LANE (Strolling Couple & Teal Cruiser Cyclist — clean open path!)
+// =========================================================================
+let cpX = X(0.455) + sin(state.couplePhase) * WF(0.048);
+let cpStep = sin(state.couplePhase * 5.0) * 1.6 * s;
+let cpBob = (0.5 - 0.5 * cos(state.couplePhase * 10.0)) * 0.45 * s;
+let wX = cpX - 3.6 * s;
+fillEllipse(rgba(28, 20, 14, 58), wX - 3.0 * s, frontY - 0.4 * s, 6.0 * s, 1.8 * s);
+drawLineCap(ink, 2.0 * s, wX - cpStep * 0.6, frontY, wX, frontY - 4.8 * s);
+drawLineCap(ink, 2.0 * s, wX + cpStep * 0.6, frontY, wX, frontY - 4.8 * s);
+drawLineCap(skin, 1.05 * s, wX - cpStep * 0.6, frontY, wX, frontY - 4.8 * s);
+drawLineCap(skin, 1.05 * s, wX + cpStep * 0.6, frontY, wX, frontY - 4.8 * s);
+fillPoly(dressC, wX - 2.6 * s, frontY - 4.2 * s - cpBob, wX - 1.5 * s, frontY - 11.4 * s - cpBob, wX + 1.5 * s, frontY - 11.4 * s - cpBob, wX + 2.6 * s, frontY - 4.2 * s - cpBob);
+drawPoly(ink, 0.30 * s, wX - 2.6 * s, frontY - 4.2 * s - cpBob, wX - 1.5 * s, frontY - 11.4 * s - cpBob, wX + 1.5 * s, frontY - 11.4 * s - cpBob, wX + 2.6 * s, frontY - 4.2 * s - cpBob);
+fillEllipse(hairBr, wX - 2.1 * s, frontY - 15.2 * s - cpBob, 4.2 * s, 4.8 * s);
+fillEllipse(skin, wX - 1.65 * s, frontY - 15.0 * s - cpBob, 3.3 * s, 3.3 * s);
+drawEllipse(ink, 0.28 * s, wX - 1.65 * s, frontY - 15.0 * s - cpBob, 3.3 * s, 3.3 * s);
+let mX = cpX + 2.8 * s;
+fillEllipse(rgba(28, 20, 14, 58), mX - 3.0 * s, frontY - 0.4 * s, 6.0 * s, 1.8 * s);
+drawLineCap(ink, 2.2 * s, mX + cpStep * 0.6, frontY, mX - 0.6 * s, frontY - 5.6 * s);
+drawLineCap(ink, 2.2 * s, mX - cpStep * 0.6, frontY, mX + 0.6 * s, frontY - 5.6 * s);
+drawLineCap(khaki, 1.2 * s, mX + cpStep * 0.6, frontY, mX - 0.6 * s, frontY - 5.6 * s);
+drawLineCap(khaki, 1.2 * s, mX - cpStep * 0.6, frontY, mX + 0.6 * s, frontY - 5.6 * s);
+fillRoundRect(cream, mX - 2.0 * s, frontY - 12.2 * s - cpBob, 4.0 * s, 6.8 * s, 0.8 * s);
+drawRoundRect(ink, 0.30 * s, mX - 2.0 * s, frontY - 12.2 * s - cpBob, 4.0 * s, 6.8 * s, 0.8 * s);
+fillEllipse(skin, mX - 1.7 * s, frontY - 15.8 * s - cpBob, 3.4 * s, 3.4 * s);
+drawEllipse(ink, 0.28 * s, mX - 1.7 * s, frontY - 15.8 * s - cpBob, 3.4 * s, 3.4 * s);
+fillPie(hairBr, mX - 1.8 * s, frontY - 16.0 * s - cpBob, 3.6 * s, 2.1 * s, 180.0, 180.0);
+drawLineCap(skin, 0.9 * s, wX + 1.4 * s, frontY - 9.4 * s - cpBob, mX - 1.4 * s, frontY - 9.4 * s - cpBob);
+if (wet) {
+    drawLine(ink, 0.6 * s, mX - 0.6 * s, frontY - 10.0 * s - cpBob, mX - 0.6 * s, frontY - 22.6 * s - cpBob);
+    fillPie(coral, cpX - 8.6 * s, frontY - 23.2 * s - cpBob, 17.2 * s, 9.2 * s, 180.0, 180.0);
+    drawPie(ink, 0.34 * s, cpX - 8.6 * s, frontY - 23.2 * s - cpBob, 17.2 * s, 9.2 * s, 180.0, 180.0);
+}
+
+// Teal vintage cruiser cyclist riding cleanly in front lane!
+let bkX = ox + lerp(-24.0 * s, W + 24.0 * s, state.bikePhase);
+let bkY = frontY + 0.8 * s;
+let whR = 4.4 * s;
+let whSp = state.bikePhase * 52.0;
+fillEllipse(rgba(28, 20, 14, 58), bkX - 9.5 * s, bkY - 1.0 * s, 19.0 * s, 2.2 * s);
+for w = 0, 1 {
+    let wx = bkX + (w * 2.0 - 1.0) * 6.5 * s;
+    let wyC = bkY - whR;
+    drawEllipse(ink, 1.3 * s, wx - whR, wyC - whR, whR * 2.0, whR * 2.0);
+    drawEllipse(cream, 0.5 * s, wx - whR + 0.4 * s, wyC - whR + 0.4 * s, (whR - 0.4 * s) * 2.0, (whR - 0.4 * s) * 2.0);
+    drawLine(inkSoft, 0.32 * s, wx - cos(whSp) * whR, wyC - sin(whSp) * whR, wx + cos(whSp) * whR, wyC + sin(whSp) * whR);
+    drawLine(inkSoft, 0.32 * s, wx + sin(whSp) * whR, wyC - cos(whSp) * whR, wx - sin(whSp) * whR, wyC + cos(whSp) * whR);
+}
+let wL = bkX - 6.5 * s;
+let wR = bkX + 6.5 * s;
+let wCy = bkY - whR;
+drawLine(tealBike, 1.25 * s, wL, wCy, bkX - 1.4 * s, wCy - 3.6 * s);
+drawLine(tealBike, 1.25 * s, bkX - 1.4 * s, wCy - 3.6 * s, bkX + 4.2 * s, wCy - 3.8 * s);
+drawLine(tealBike, 1.25 * s, wR, wCy, bkX + 3.4 * s, wCy - 7.6 * s);
+drawLine(tealBike, 1.15 * s, bkX - 1.4 * s, wCy - 3.6 * s, bkX - 2.6 * s, wCy - 6.6 * s);
+drawLine(ink, 0.72 * s, bkX + 2.4 * s, wCy - 8.0 * s, bkX + 5.0 * s, wCy - 7.8 * s);
+fillRect(amber, bkX + 4.6 * s, wCy - 8.8 * s, 3.6 * s, 3.0 * s);
+drawRect(ink, 0.24 * s, bkX + 4.6 * s, wCy - 8.8 * s, 3.6 * s, 3.0 * s);
+fillEllipse(flowerP, bkX + 5.0 * s, wCy - 10.4 * s, 1.7 * s, 1.7 * s);
+fillEllipse(flowerR, bkX + 6.6 * s, wCy - 10.2 * s, 1.5 * s, 1.5 * s);
+let rBob = sin(state.bikePhase * 40.0) * 0.35 * s;
+drawLineCap(ink, 1.95 * s, bkX - 2.2 * s, wCy - 6.4 * s, bkX - 0.6 * s, wCy + 0.4 * s);
+drawLineCap(denim, 1.0 * s, bkX - 2.2 * s, wCy - 6.4 * s, bkX - 0.6 * s, wCy + 0.4 * s);
+fillRoundRect(khaki, bkX - 3.8 * s, wCy - 12.0 * s + rBob, 3.8 * s, 5.8 * s, 0.8 * s);
+drawRoundRect(ink, 0.28 * s, bkX - 3.8 * s, wCy - 12.0 * s + rBob, 3.8 * s, 5.8 * s, 0.8 * s);
+drawLineCap(ink, 1.45 * s, bkX - 0.8 * s, wCy - 10.6 * s + rBob, bkX + 3.0 * s, wCy - 8.0 * s);
+drawLineCap(khaki, 0.78 * s, bkX - 0.8 * s, wCy - 10.6 * s + rBob, bkX + 3.0 * s, wCy - 8.0 * s);
+fillEllipse(hairBr, bkX - 4.0 * s, wCy - 15.6 * s + rBob, 4.0 * s, 4.2 * s);
+fillEllipse(skin, bkX - 3.2 * s, wCy - 15.3 * s + rBob, 3.3 * s, 3.3 * s);
+drawEllipse(ink, 0.28 * s, bkX - 3.2 * s, wCy - 15.3 * s + rBob, 3.3 * s, 3.3 * s);
+if (lampEnv > 0.12) {
+    fillEllipse(rgba(255, 246, 172, lampEnv * 225.0), bkX + 3.4 * s, wCy - 11.2 * s, 2.4 * s, 2.4 * s);
+}
+
+// =========================================================================
+// 4. LOW FOREGROUND WROUGHT-IRON SEASIDE RAILING (VIEWER'S SIDE!)
+//    Shortened to ~6.6*s with airy pickets & Victorian arch loops so
+//    EVERY person's torso, arms, guitar, book & face sit cleanly ABOVE it!
+// =========================================================================
+let rTopY = deckBotY - 6.6 * s;
+let rBotY = deckBotY - 0.4 * s;
+
+// Airy delicate vertical iron pickets (28 bars) + subtle curved Victorian arch tops
+for pk = 0, 27 {
+    let pkX = ox + W * (pk / 27.0);
+    drawLine(railIron, 0.45 * s, pkX, rBotY, pkX, rTopY);
+    if (pk < 27) {
+        let gapW = WF(1.0 / 27.0);
+        drawArc(railIron, 0.35 * s, pkX, rTopY + 0.4 * s, gapW, 3.4 * s, 180.0, 180.0);
+    }
+}
+drawLine(ink, 1.0 * s, ox, rBotY, ox + W, rBotY);
+drawLine(railIron, 0.65 * s, ox, rBotY, ox + W, rBotY);
+drawLine(ink, 1.65 * s, ox, rTopY, ox + W, rTopY);
+drawLine(railIron, 1.05 * s, ox, rTopY, ox + W, rTopY);
+drawLine(railHi, 0.40 * s, ox, rTopY - 0.3 * s, ox + W, rTopY - 0.3 * s);
+if (snowy) {
+    drawLine(rgba(244, 248, 255, 224), 1.25 * s, ox, rTopY - 0.8 * s, ox + W, rTopY - 0.8 * s);
+}
+
+// Shorter brass-and-glass globe bollard lamps tucked cleanly INTO EMPTY GAPS
+// (never overlapping the busker's, reader's, or couple's faces!)
+for bl = 0, 6 {
+    let bx = X(0.04 + bl * 0.151);
+    drawLine(ink, 1.9 * s, bx, deckBotY, bx, rTopY - 1.6 * s);
+    drawLine(railIron, 1.15 * s, bx, deckBotY, bx, rTopY - 1.6 * s);
+    let bGlow = 0.0;
+    if (night) { bGlow = 155.0 + hMix * 35.0; } else if (gMix > 0.25) { bGlow = (105.0 + hMix * 25.0) * gMix; } else if (wet) { bGlow = 85.0; }
+    if (lampEnv > 0.04) {
+        let waveT = clamp(1.0 - state.lampWave, 0.0, 1.0);
+        let dW = abs(bl / 6.0 - waveT);
+        bGlow = bGlow + lampEnv * 85.0 * (1.0 - smoothstep(0.0, 0.35, dW));
+    }
+    if (bGlow > 4.0) {
+        fillGradEllipse(rgba(255, 226, 132, clamp(bGlow, 0.0, 215.0)), rgba(255, 168, 48, 0), bx - 5.2 * s, rTopY - 8.4 * s, 10.4 * s, 10.4 * s);
+    }
+    fillEllipse(glowY, bx - 1.65 * s, rTopY - 4.7 * s, 3.3 * s, 3.3 * s);
+    drawEllipse(ink, 0.28 * s, bx - 1.65 * s, rTopY - 4.7 * s, 3.3 * s, 3.3 * s);
+    if (snowy) {
+        fillPie(rgba(244, 248, 255, 220), bx - 1.6 * s, rTopY - 4.9 * s, 3.2 * s, 1.8 * s, 180.0, 180.0);
+    }
+}
+
+// Low hanging flower boxes tucked cleanly along the left railing below the tables
+for fb = 0, 1 {
+    let fbx = X(0.184 + fb * 0.148);
+    let fby = rTopY + 1.0 * s;
+    fillEllipse(leafDk, fbx - 4.2 * s, fby - 2.6 * s, 8.4 * s, 3.2 * s);
+    fillEllipse(flowerR, fbx - 2.8 * s, fby - 2.8 * s, 1.5 * s, 1.5 * s);
+    fillEllipse(flowerP, fbx + 0.4 * s, fby - 3.0 * s, 1.5 * s, 1.5 * s);
+    fillRect(terracotta, fbx - 3.8 * s, fby - 0.5 * s, 7.6 * s, 2.4 * s);
+    drawRect(ink, 0.26 * s, fbx - 3.8 * s, fby - 0.5 * s, 7.6 * s, 2.4 * s);
+}
+
+// Snowfall overlay
+if (snowy) {
+    for sf = 0, 14 {
+        let sx = ox + mod(W * (0.04 + mod(sf * 0.137, 0.92)) + sin(time * 0.9 + sf * 1.7) * 5.0 * s, W);
+        let sy = Y(46) + mod(time * (7.5 + mod(sf, 4) * 2.0) * s + sf * 9.0 * s, U(46));
+        let sr = (0.7 + mod(sf, 3) * 0.3) * s;
+        fillEllipse(rgba(255, 255, 255, 195), sx - sr, sy - sr, sr * 2.0, sr * 2.0);
+    }
+}
+
+// Warm Wave 1 Night Reflections from globe bollards & lamp post
+if (nMix > 0.18 || gMix > 0.25) {
+    let rfA = clamp(nMix * 1.15 + gMix * 0.60, 0.0, 1.0);
+    for rf = 0, 3 {
+        addReflection(0.12 + rf * 0.26, 14 * s, 7 * s, 16, 4, rgba(255, 214, 112, 130 * rfA), rgba(224, 142, 48, 32 * rfA));
+    }
+}

@@ -1252,7 +1252,9 @@ if (nMix > 0.18 || gMix > 0.25) {
 //    surfboards, cooler, shells & more partygoers enjoying the night!
 // =========================================================================
 fn overlay() {
-    if (shore1On > 0.5) {
+    // Only draw the foreground bonfire/beach props on top of built-in Animated Beach
+    // (never on top of custom shore1 scenes like Cozy Waterfront Boardwalk!).
+    if (beachOn > 0.5) {
         // Compute local ground positions matching Animated Beach sand contour
         let fFireX = X(0.525);
         let fFireY = sandTopY(0.525) + 6.5 * s;

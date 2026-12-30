@@ -9657,6 +9657,8 @@ void DrawCustomScenery(CustomScenery& cs, Graphics& g, REAL ox, REAL oy, REAL W,
     env["speedScale"] = ClampFloat(static_cast<float>(g_settings.propSpeedPct) / 100.0f, 0.2f, 2.5f);
     env["shore1On"] = (g_settings.shorelineProp1 != ShorelineProp1::Off || !g_settings.customShore1.empty()) ? 1.0 : 0.0;
     env["shore2On"] = (g_settings.shorelineProp2 != ShorelineProp2::Off || !g_settings.customShore2.empty()) ? 1.0 : 0.0;
+    env["beachOn"] = (g_settings.shorelineProp1 == ShorelineProp1::Beach && g_settings.customShore1.empty()) ? 1.0 : 0.0;
+    env["forestOn"] = (g_settings.shorelineProp2 == ShorelineProp2::Forest && g_settings.customShore2.empty()) ? 1.0 : 0.0;
     env["hour"] = st.wHour; env["min"] = st.wMinute; env["sec"] = st.wSecond;
 
     if (overlayPass) {

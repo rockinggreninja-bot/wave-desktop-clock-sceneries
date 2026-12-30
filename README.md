@@ -47,6 +47,7 @@ An animated layered-wave desktop clock widget for **Windows** powered by **Windh
 | Scenery | Slot | Download | Description |
 | :--- | :--- | :--- | :--- |
 | **Harbor Village & Fishing Pier** | Foreground (`shore1`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Harbor.wdcscene) · [View](./sceneries/Harbor.wdcscene) | Cottages, stone quay, wave-floating boats, fisherman 5-species catch loop, cat play-fetch-eat-sleep state machine, seagull & night watchman |
+| **Cozy Waterfront Boardwalk** | Foreground (`shore1`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Boardwalk.wdcscene) · [View](./sceneries/Boardwalk.wdcscene) | Elevated 2-lane timber boardwalk with viewer-side wrought-iron railing & glowing globe bollards, café umbrellas with sipping patrons & fairy lights, strolling couple, teal cruiser cyclist, signpost with swaying lifebuoy, guitar busker, bench reader, rain puddle ripples & 3D depth shading |
 | **Modern City Skyline** | Background (`shore2`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/City.wdcscene) · [View](./sceneries/City.wdcscene) | Layered skyline with curved glass tower sun-glint, wind turbine, rooftop crane, steam wisps, animated night windows, pedestrians/cyclists (umbrellas in Rain/Storm), full Snow mode & interactive animations |
 | **Twin-Tower Bridge** | Background (`shore2`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Bridge.wdcscene) · [View](./sceneries/Bridge.wdcscene) | Reference-matched Gothic twin towers, London Eye, Big Ben, Shard, Gherkin, St. Paul's, Victorian townhouses, twinkling night skyline lights, uninterruptible `2.6×` traffic clearing, `76°` drawbridge & slow diagonal cruise ship riding live Wave 1 |
 | **Autumn Windmill** | Background (`shore2`) | [Download](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/AutumnWindmill.wdcscene) · [View](./sceneries/AutumnWindmill.wdcscene) | Rotating wooden sails, horizon scarecrow with visiting crow, grain wagon, miller crate-delivery loop, pumpkin gatherer, cottage resident & sleeping dog, drifting leaves & reflections |
@@ -117,6 +118,11 @@ Import via Settings Island → **Clock Faces Gallery** → **Import**, or copy i
 ![Beach Festival & Night Party — 6 Modes](./previews/BeachParty.png)
 
 **[⬇️ Download `BeachParty.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/BeachParty.wdcscene)** · [View Script](./sceneries/BeachParty.wdcscene)
+
+### Cozy Waterfront Boardwalk (`shore1`)
+![Cozy Waterfront Boardwalk — 6 Modes](./previews/Boardwalk.png)
+
+**[⬇️ Download `Boardwalk.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Boardwalk.wdcscene)** · [View Script](./sceneries/Boardwalk.wdcscene)
 
 ---
 

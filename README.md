@@ -103,6 +103,13 @@ Thatched Tiki bar with patrons, wooden stage & guitarist, tall lifeguard watch t
 
 **[⬇️ Download `BeachParty.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/BeachParty.wdcscene)** · [View Script](./sceneries/BeachParty.wdcscene)
 
+### Seaside Carnival, Circus & Coaster (`shore2`)
+![Seaside Carnival, Circus & Coaster — 6 Modes](./previews/Carnival.png)
+
+Closed-loop twin-hill roller coaster, Ferris wheel, Big-Top, teal carousel, shooting gallery, juggling joker, unicyclist, night fire breather & 10s fireworks.
+
+**[⬇️ Download `Carnival.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Carnival.wdcscene)** · [View Script](./sceneries/Carnival.wdcscene)
+
 ### Desert Oasis & Caravan (`shore3`)
 ![Desert Oasis & Caravan — 6 Modes](./previews/Desert.png)
 
@@ -116,13 +123,6 @@ Rounded desert dunes, Kasbah fortress, day caravan & tumbleweed, night campfire 
 Classical mansion, cypress trees, rose gazebo, 3-tier fountain, Victorian couple (parasol in Rain/Storm), girl Swing ↔ Fountain state machine with pigeon/butterfly interactions, white swan & ambient butterflies.
 
 **[⬇️ Download `Mansion.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Mansion.wdcscene)** · [View Script](./sceneries/Mansion.wdcscene)
-
-### Seaside Carnival, Circus & Coaster (`shore3`)
-![Seaside Carnival, Circus & Coaster — 6 Modes](./previews/Carnival.png)
-
-Closed-loop twin-hill roller coaster, Ferris wheel, Big-Top, teal carousel, shooting gallery, juggling joker, unicyclist, night fire breather & 10s fireworks.
-
-**[⬇️ Download `Carnival.wdcscene`](https://github.com/rockinggreninja-bot/wave-desktop-clock-sceneries/releases/latest/download/Carnival.wdcscene)** · [View Script](./sceneries/Carnival.wdcscene)
 
 ### Sakura Shrine (`shore3`)
 ![Sakura Shrine — 6 Modes](./previews/SakuraShrine.png)

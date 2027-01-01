@@ -618,7 +618,7 @@ let turbC = rgb(208, 54, 44);
 if (!night) {
     let carRate = lerp(0.017, 0.008, isStorm);
     let span = W + 96 * s;
-    let leadX = (ox - 18 * s) + mod(cloudTime * carRate, 1.0) * span;
+    let leadX = (ox - 18 * s) + mod(cloudTime * carRate + 0.40, 1.0) * span;
     let gx = leadX + 12 * s; let gy = causewayY(gx);
     let wFreq = lerp(4.2, 6.0, isHover > 0.5 || shoreClickU >= 0);
     let gs = sin(time * wFreq) * 1.6 * s;

@@ -1505,6 +1505,8 @@ struct Settings {
     bool propPirateShip = false; int propPirateShipWave = 2;
     bool propWhale = true;       int propWhaleWave = 6;
     bool propLighthouse = false; bool propLighthouseLeft = false;
+    bool dualShoreDepth = true; int dualShoreDepthPct = 60;
+    int dualShoreDepthStyle = 1; int dualShoreDepthHeightPct = 100; // 0=Classic, 1=Soft Gradient
     bool propSubmarine = false;  int propSubmarineWave = 3;
     bool propBuoy = false;       int propBuoyWave = 1;
     bool propDuck = false;       int propDuckWave = 1;
@@ -2521,6 +2523,9 @@ void LoadSettings() {
         {L"skyPropOpacityPct",L"ov_skyPropOpacityPct",L"ls_skyPropOpacityPct",&g_settings.skyPropOpacityPct,40,100},
         {L"skyAtmosOpacityPct",L"ov_skyAtmosOpacityPct",L"ls_skyAtmosOpacityPct",&g_settings.skyAtmosOpacityPct,20,100},
         {L"shorePropOpacityPct",L"ov_shorePropOpacityPct",L"ls_shorePropOpacityPct",&g_settings.shorePropOpacityPct,40,100},
+        {L"dualShoreDepthPct",L"ov_dualShoreDepthPct",L"ls_dualShoreDepthPct",&g_settings.dualShoreDepthPct,10,100},
+        {L"dualShoreDepthStyle",L"ov_dualShoreDepthStyle",L"ls_dualShoreDepthStyle",&g_settings.dualShoreDepthStyle,0,1},
+        {L"dualShoreDepthHeightPct",L"ov_dualShoreDepthHeightPct",L"ls_dualShoreDepthHeightPct",&g_settings.dualShoreDepthHeightPct,30,180},
         {L"waterPropOpacityPct",L"ov_waterPropOpacityPct",L"ls_waterPropOpacityPct",&g_settings.waterPropOpacityPct,40,100},
         {L"weatherOpacityPct",L"ov_weatherOpacityPct",L"ls_weatherOpacityPct",&g_settings.weatherOpacityPct,40,100},
         {L"monitorNumber",L"ov_monitorNumber",L"ls_monitorNumber",&g_settings.monitorNumber,1,16},
@@ -2549,6 +2554,7 @@ void LoadSettings() {
         {L"propPirateShip",L"ov_propPirateShip",L"ls_propPirateShip",&g_settings.propPirateShip},
         {L"propWhale",L"ov_propWhale",L"ls_propWhale",&g_settings.propWhale},
         {L"propLighthouse",L"ov_propLighthouse",L"ls_propLighthouse",&g_settings.propLighthouse},
+        {L"dualShoreDepth",L"ov_dualShoreDepth",L"ls_dualShoreDepth",&g_settings.dualShoreDepth},
         {L"propSubmarine",L"ov_propSubmarine",L"ls_propSubmarine",&g_settings.propSubmarine},
         {L"propBuoy",L"ov_propBuoy",L"ls_propBuoy",&g_settings.propBuoy},
         {L"propDuck",L"ov_propDuck",L"ls_propDuck",&g_settings.propDuck},
@@ -5197,6 +5203,9 @@ void DrawCartoonForest(Graphics& g, REAL ox, REAL oy, REAL W, REAL H,
             g.FillPath(&pgb, &gp);
         }
         g.FillRectangle(&trunkB, tx - 1.9f * s, ty - 9.0f * s, 3.8f * s, 11.0f * s);
+        Pen barkG(Color(isNight ? 78 : 88, 42, 26, 18), 0.50f * s);
+        g.DrawLine(&barkG, PointF(tx - 0.6f * s, ty - 8.5f * s), PointF(tx - 0.6f * s, ty + 1.4f * s));
+        g.DrawLine(&barkG, PointF(tx + 0.7f * s, ty - 6.0f * s), PointF(tx + 0.7f * s, ty + 1.4f * s));
         g.DrawRectangle(&outline, tx - 1.9f * s, ty - 9.0f * s, 3.8f * s, 11.0f * s);
 
         Color underG = isNight ? Color(255, 16, 46, 42) : Color(255, 22, 86, 48);
@@ -5618,6 +5627,20 @@ void DrawCartoonForest(Graphics& g, REAL ox, REAL oy, REAL W, REAL H,
             grassP.CloseFigure();
             SolidBrush gB(grassCol);
             g.FillPath(&gB, &grassP);
+            // Subtle grass-blade tufts & tiny wildflower specks along the forest clearing
+            Pen gTuft(snowy ? Color(120, 146, 174, 202) : (isNight ? Color(115, 18, 48, 38) : Color(145, 76, 138, 44)), 0.70f * s);
+            gTuft.SetStartCap(LineCapRound); gTuft.SetEndCap(LineCapRound);
+            for (int gt = 0; gt < 14; ++gt) {
+                float u = 0.04f + gt * 0.070f;
+                REAL gx = ox + W * u;
+                REAL gy = baseY - (4.5f + std::sin(u * static_cast<float>(kPi)) * 5.2f) * s + ((gt % 2) ? 1.8f : -0.6f) * s;
+                g.DrawLine(&gTuft, PointF(gx, gy), PointF(gx - 1.1f * s, gy - 2.3f * s));
+                g.DrawLine(&gTuft, PointF(gx, gy), PointF(gx + 0.9f * s, gy - 2.5f * s));
+                if (!snowy && (gt % 3 == 1)) {
+                    Color flCol = isNight ? Color(125, 198, 212, 168) : ((gt % 2 == 0) ? Color(220, 250, 224, 96) : Color(215, 248, 244, 232));
+                    Gfx::FillE(g, flCol, gx + 1.8f * s, gy - 1.6f * s, 1.4f * s, 1.4f * s);
+                }
+            }
         }
 
         if (!(hideMask & kS2HideSand)) {
@@ -5802,6 +5825,13 @@ void DrawCartoonForest(Graphics& g, REAL ox, REAL oy, REAL W, REAL H,
         REAL chimX = cx + cw * 0.70f;
         REAL chimTop = cy - ch - 13.5f * s;
         Gfx::FillR(g, isNight ? Color(255, 76, 80, 96) : Color(255, 152, 144, 136), chimX, chimTop, 4.4f * s, 11.0f * s);
+        Pen mortarP(Color(isNight ? 95 : 105, 44, 42, 46), 0.55f * s);
+        for (int br = 1; br <= 4; ++br) {
+            REAL byM = chimTop + br * 2.2f * s;
+            g.DrawLine(&mortarP, PointF(chimX, byM), PointF(chimX + 4.4f * s, byM));
+            REAL bxM = chimX + ((br % 2 == 0) ? 1.5f : 2.9f) * s;
+            g.DrawLine(&mortarP, PointF(bxM, byM - 2.2f * s), PointF(bxM, byM));
+        }
         g.DrawRectangle(&outline, chimX, chimTop, 4.4f * s, 11.0f * s);
 
         for (int sm = 0; sm < 4; ++sm) {
@@ -5832,9 +5862,11 @@ void DrawCartoonForest(Graphics& g, REAL ox, REAL oy, REAL W, REAL H,
         SolidBrush porchShade(isNight ? Color(255, 58, 40, 32) : Color(255, 122, 78, 42));
         g.FillRectangle(&wallB, cx, cy - ch, cw, ch);
         Pen logP(Color(90, 74, 42, 22), 0.75f * s);
+        Pen logHi(Color(isNight ? 32 : 52, 248, 206, 148), 0.55f * s);
         for (int lg = 1; lg <= 3; ++lg) {
             REAL ly = cy - lg * 3.5f * s;
             g.DrawLine(&logP, PointF(cx, ly), PointF(cx + cw, ly));
+            g.DrawLine(&logHi, PointF(cx + 1.2f * s, ly + 0.8f * s), PointF(cx + cw - 1.2f * s, ly + 0.8f * s));
         }
         g.DrawRectangle(&outline, cx, cy - ch, cw, ch);
 
@@ -5844,6 +5876,11 @@ void DrawCartoonForest(Graphics& g, REAL ox, REAL oy, REAL W, REAL H,
         g.DrawLine(&postP, PointF(cx + 1.5f * s, cy), PointF(cx + 1.5f * s, cy - 10.5f * s));
         g.DrawLine(&postP, PointF(cx + pw, cy), PointF(cx + pw, cy - 10.5f * s));
         g.DrawLine(&postP, PointF(cx + 1.5f * s, cy - 3.5f * s), PointF(cx + pw, cy - 3.5f * s));
+        Pen railBal(isNight ? Color(175, 68, 48, 36) : Color(195, 128, 82, 44), 0.65f * s);
+        for (int rb = 1; rb <= 3; ++rb) {
+            REAL rbx = cx + 1.5f * s + (pw - 1.5f * s) * (rb / 4.0f);
+            g.DrawLine(&railBal, PointF(rbx, cy - 3.5f * s), PointF(rbx, cy));
+        }
 
         PointF roof[3] = {
             PointF(cx - 3.2f * s, cy - ch),
@@ -5852,6 +5889,14 @@ void DrawCartoonForest(Graphics& g, REAL ox, REAL oy, REAL W, REAL H,
         };
         SolidBrush roofB(isNight ? Color(255, 58, 42, 50) : Color(255, 182, 108, 56));
         g.FillPolygon(&roofB, roof, 3);
+        Pen shingP(Color(isNight ? 88 : 96, 42, 24, 18), 0.55f * s);
+        for (int sr = 1; sr <= 4; ++sr) {
+            float t = sr / 5.0f;
+            REAL sy = (cy - ch) - t * 11.5f * s;
+            REAL sxL = LerpFloat(cx - 3.2f * s, cx + cw * 0.52f, t);
+            REAL sxR = LerpFloat(cx + cw + 3.2f * s, cx + cw * 0.52f, t);
+            g.DrawLine(&shingP, PointF(sxL, sy), PointF(sxR, sy));
+        }
         g.DrawPolygon(&outline, roof, 3);
         PointF awn[4] = {
             PointF(cx - 2.2f * s, cy - 10.2f * s),
@@ -12522,35 +12567,69 @@ void DrawWeatherLayer(Graphics& g, REAL ox, REAL oy, REAL W, REAL H,
         }
     }
 
+    bool isDesertWeather = IsDesertSceneryActive() || g_previewForceDesertHaze;
+
     if (wStorm > 0.01f) {
-        // Moody storm sky veil + periodic lightning flash & bolt
-        Gfx::FillR(g, Color(static_cast<BYTE>((isDark ? 48.0f : 34.0f) * wStorm), 16, 22, 38), ox, oy, W, H);
-        double cycle = std::fmod(pTime, 8.2);
-        if (cycle < 0.28) {
-            float flash = (cycle < 0.10) ? static_cast<float>(std::sin((cycle / 0.10) * kPi))
-                        : ((cycle > 0.14) ? static_cast<float>(std::sin(((cycle - 0.14) / 0.14) * kPi)) * 0.7f : 0.0f);
-            flash *= wStorm;
-            if (flash > 0.02f) {
-                LinearGradientBrush flashB(
-                    PointF(ox, oy), PointF(ox, oy + H),
-                    Color(static_cast<BYTE>(flash * 78.0f), 228, 240, 255),
-                    Color(0, 228, 240, 255));
-                g.FillRectangle(&flashB, ox, oy, W, H);
-                Pen boltP(Color(static_cast<BYTE>(flash * 235.0f), 245, 250, 255), 1.7f * s);
-                boltP.SetLineJoin(LineJoinRound);
-                PointF bolt[5] = {
-                    PointF(ox + W * 0.68f, oy + H * 0.03f),
-                    PointF(ox + W * 0.63f, oy + H * 0.13f),
-                    PointF(ox + W * 0.67f, oy + H * 0.15f),
-                    PointF(ox + W * 0.60f, oy + H * 0.27f),
-                    PointF(ox + W * 0.63f, oy + H * 0.29f)
-                };
-                g.DrawLines(&boltP, bolt, 5);
+        if (isDesertWeather) {
+            // Desert Sandstorm: warm dusty atmospheric veil + wind-driven horizontal sand grains (no rain, no lightning)
+            BYTE tintR = static_cast<BYTE>(isDark ? 128 : 196);
+            BYTE tintG = static_cast<BYTE>(isDark ? 98 : 148);
+            BYTE tintB = static_cast<BYTE>(isDark ? 68 : 92);
+            LinearGradientBrush sandVeil(
+                PointF(ox, oy), PointF(ox, oy + H),
+                Color(static_cast<BYTE>(ClampFloat((isDark ? 42.0f : 56.0f) * wStorm, 0.0f, 90.0f)), tintR, tintG, tintB),
+                Color(static_cast<BYTE>(ClampFloat((isDark ? 18.0f : 26.0f) * wStorm, 0.0f, 52.0f)), tintR, tintG, tintB));
+            g.FillRectangle(&sandVeil, ox, oy, W, H);
+
+            // Fast horizontal blowing sand streaks + swirling sand grains across the card
+            int sCount = 26;
+            BYTE streakA = static_cast<BYTE>(ClampFloat((isDark ? 112.0f : 138.0f) * wStorm, 0.0f, 200.0f));
+            Pen sandP(Color(streakA, isDark ? 198 : 238, isDark ? 164 : 204, isDark ? 118 : 142), 1.0f * s);
+            sandP.SetStartCap(LineCapRound); sandP.SetEndCap(LineCapRound);
+            for (int i = 0; i < sCount; ++i) {
+                double spd = 0.72 + (i % 4) * 0.24;
+                double u = std::fmod(pTime * spd + i * 0.173, 1.0);
+                REAL sx = ox - 28.0f * s + static_cast<REAL>(u) * (W + 56.0f * s);
+                REAL baseFrac = std::fmod(i * 0.293f + 0.06f, 0.94f);
+                REAL sy = oy + H * baseFrac + std::sin(static_cast<REAL>(pTime * 2.4 + i * 1.7)) * 3.5f * s;
+                REAL len = (14.0f + (i % 3) * 10.0f) * s;
+                g.DrawLine(&sandP, PointF(sx, sy), PointF(sx + len, sy + 1.4f * s));
+                if (i % 2 == 0) {
+                    BYTE grainA = static_cast<BYTE>(ClampFloat((isDark ? 140.0f : 175.0f) * wStorm, 0.0f, 225.0f));
+                    Gfx::FillE(g, Color(grainA, isDark ? 208 : 244, isDark ? 176 : 214, isDark ? 132 : 158),
+                               sx + len * 0.55f, sy - 2.0f * s, 1.6f * s, 1.4f * s);
+                }
+            }
+        } else {
+            // Moody storm sky veil + periodic lightning flash & bolt
+            Gfx::FillR(g, Color(static_cast<BYTE>((isDark ? 48.0f : 34.0f) * wStorm), 16, 22, 38), ox, oy, W, H);
+            double cycle = std::fmod(pTime, 8.2);
+            if (cycle < 0.28) {
+                float flash = (cycle < 0.10) ? static_cast<float>(std::sin((cycle / 0.10) * kPi))
+                            : ((cycle > 0.14) ? static_cast<float>(std::sin(((cycle - 0.14) / 0.14) * kPi)) * 0.7f : 0.0f);
+                flash *= wStorm;
+                if (flash > 0.02f) {
+                    LinearGradientBrush flashB(
+                        PointF(ox, oy), PointF(ox, oy + H),
+                        Color(static_cast<BYTE>(flash * 78.0f), 228, 240, 255),
+                        Color(0, 228, 240, 255));
+                    g.FillRectangle(&flashB, ox, oy, W, H);
+                    Pen boltP(Color(static_cast<BYTE>(flash * 235.0f), 245, 250, 255), 1.7f * s);
+                    boltP.SetLineJoin(LineJoinRound);
+                    PointF bolt[5] = {
+                        PointF(ox + W * 0.68f, oy + H * 0.03f),
+                        PointF(ox + W * 0.63f, oy + H * 0.13f),
+                        PointF(ox + W * 0.67f, oy + H * 0.15f),
+                        PointF(ox + W * 0.60f, oy + H * 0.27f),
+                        PointF(ox + W * 0.63f, oy + H * 0.29f)
+                    };
+                    g.DrawLines(&boltP, bolt, 5);
+                }
             }
         }
     }
 
-    float wetWeight = std::min(1.0f, wRain + wStorm);
+    float wetWeight = isDesertWeather ? wRain : std::min(1.0f, wRain + wStorm);
     if (wetWeight > 0.01f) {
         int count = static_cast<int>(20 + wStorm * 10.0f);
         double speed = 1.05 + wStorm * 0.40;
@@ -13122,16 +13201,41 @@ void RenderInstance(ClockInstance& inst, const SYSTEMTIME& st, double nowSec, fl
                         s1HideMask = s2->shore1HideMask;
                     }
                 }
-                if ((hasShore1 || g_settings.propLighthouse) && !(s1HideMask & kS1HideHaze)) {
-                    bool beachOn = hasShore1 && g_settings.shorelineProp1 == ShorelineProp1::Beach && g_settings.customShore1.empty();
-                    REAL hazeTop = oy + shoreY2 - 96.0f * propScale;
-                    REAL hazeBot = beachOn ? (oy + shoreY2 - 22.0f * propScale) : (oy + shoreY + 14.0f * propScale);
-                    Color hazeCol = isDark ? Color(beachOn ? 52 : 92, 20, 26, 44) : Color(beachOn ? 56 : 102, 216, 230, 246);
-                    LinearGradientBrush hazeB(
-                        PointF(ox, hazeTop), PointF(ox, hazeBot),
-                        Color(0, hazeCol.GetR(), hazeCol.GetG(), hazeCol.GetB()), hazeCol);
-                    hazeB.SetWrapMode(WrapModeTileFlipXY);
-                    tg.FillRectangle(&hazeB, ox, hazeTop, W, hazeBot - hazeTop);
+                bool beachOn = hasShore1 && g_settings.shorelineProp1 == ShorelineProp1::Beach && g_settings.customShore1.empty();
+                bool hideHaze = beachOn && (s1HideMask & kS1HideHaze);
+                if ((hasShore1 || g_settings.propLighthouse) && g_settings.dualShoreDepth && !hideHaze) {
+                    float dScale = ClampFloat(static_cast<float>(g_settings.dualShoreDepthPct) / 100.0f, 0.0f, 1.0f);
+                    float hScale = ClampFloat(static_cast<float>(g_settings.dualShoreDepthHeightPct) / 100.0f, 0.3f, 1.8f);
+                    BYTE hAlpha = static_cast<BYTE>((isDark ? (beachOn ? 92.0f : 148.0f) : (beachOn ? 98.0f : 164.0f)) * dScale);
+                    Color baseHaze = isDark ? Color(hAlpha, 20, 26, 44) : Color(hAlpha, 216, 230, 246);
+                    if (g_settings.dualShoreDepthStyle == 0) {
+                        // Classic Haze (original 2-stop gradient, anchored cleanly down to foreground edge!)
+                        REAL hazeTop = oy + shoreY2 - 96.0f * propScale * hScale;
+                        REAL hazeBot = oy + shoreY + 14.0f * propScale;
+                        LinearGradientBrush hazeB(
+                            PointF(ox, hazeTop), PointF(ox, hazeBot),
+                            Color(0, baseHaze.GetR(), baseHaze.GetG(), baseHaze.GetB()), baseHaze);
+                        hazeB.SetWrapMode(WrapModeTileFlipXY);
+                        tg.FillRectangle(&hazeB, ox, hazeTop, W, std::max(1.0f, hazeBot - hazeTop));
+                    } else {
+                        // Soft Gradient Haze (3-stop seamless 0 -> peak -> 0 band, ZERO hard bottom edge!)
+                        REAL hazeBot = oy + shoreY + 12.0f * propScale;
+                        REAL hazeTop = hazeBot - 110.0f * propScale * hScale;
+                        REAL bandH = std::max(2.0f, hazeBot - hazeTop);
+                        LinearGradientBrush hazeB(
+                            PointF(ox, hazeTop), PointF(ox, hazeBot),
+                            Color(0, baseHaze.GetR(), baseHaze.GetG(), baseHaze.GetB()),
+                            Color(0, baseHaze.GetR(), baseHaze.GetG(), baseHaze.GetB()));
+                        Color cols[3] = {
+                            Color(0, baseHaze.GetR(), baseHaze.GetG(), baseHaze.GetB()),
+                            baseHaze,
+                            Color(0, baseHaze.GetR(), baseHaze.GetG(), baseHaze.GetB())
+                        };
+                        REAL pos[3] = { 0.0f, 0.72f, 1.0f };
+                        hazeB.SetInterpolationColors(cols, pos, 3);
+                        hazeB.SetWrapMode(WrapModeTileFlipXY);
+                        tg.FillRectangle(&hazeB, ox, hazeTop, W, bandH);
+                    }
                 }
             }
             if (hasShore1 && !g_settings.customShore1.empty()) {
@@ -14486,6 +14590,8 @@ static void SaveAllSettingsToOverrides(const Settings& s) {
     SaveIntOverride(L"ov_propPirateShip", s.propPirateShip ? 1 : 0); SaveIntOverride(L"ov_propPirateShipWave", s.propPirateShipWave);
     SaveIntOverride(L"ov_propWhale", s.propWhale ? 1 : 0);       SaveIntOverride(L"ov_propWhaleWave", s.propWhaleWave);
     SaveIntOverride(L"ov_propLighthouse", s.propLighthouse ? 1 : 0); SaveIntOverride(L"ov_propLighthouseLeft", s.propLighthouseLeft ? 1 : 0);
+    SaveIntOverride(L"ov_dualShoreDepth", s.dualShoreDepth ? 1 : 0); SaveIntOverride(L"ov_dualShoreDepthPct", s.dualShoreDepthPct);
+    SaveIntOverride(L"ov_dualShoreDepthStyle", s.dualShoreDepthStyle); SaveIntOverride(L"ov_dualShoreDepthHeightPct", s.dualShoreDepthHeightPct);
     SaveIntOverride(L"ov_propSubmarine", s.propSubmarine ? 1 : 0); SaveIntOverride(L"ov_propSubmarineWave", s.propSubmarineWave);
     SaveIntOverride(L"ov_propBuoy", s.propBuoy ? 1 : 0);         SaveIntOverride(L"ov_propBuoyWave", s.propBuoyWave);
     SaveIntOverride(L"ov_propDuck", s.propDuck ? 1 : 0);         SaveIntOverride(L"ov_propDuckWave", s.propDuckWave);
@@ -14757,6 +14863,9 @@ static void BuildFluentSceneryModes(const ThumbItem& req) {
         if (isDesertReq && md.wm == WeatherMode::Snow) {
             mTitle = L"Haze";
             mSub = L"Sky: Day \u00B7 Desert Haze";
+        } else if (isDesertReq && md.wm == WeatherMode::Storm) {
+            mTitle = L"Sandstorm";
+            mSub = L"Sky: Night \u00B7 Sandstorm";
         }
         g_settings.skyAtmosphere = md.sky;
         g_settings.weatherMode = md.wm;
@@ -15318,6 +15427,8 @@ static bool SettingsEqual(const Settings& a, const Settings& b) {
         a.propPirateShip == b.propPirateShip && a.propPirateShipWave == b.propPirateShipWave &&
         a.propWhale == b.propWhale && a.propWhaleWave == b.propWhaleWave &&
         a.propLighthouse == b.propLighthouse && a.propLighthouseLeft == b.propLighthouseLeft &&
+        a.dualShoreDepth == b.dualShoreDepth && a.dualShoreDepthPct == b.dualShoreDepthPct &&
+        a.dualShoreDepthStyle == b.dualShoreDepthStyle && a.dualShoreDepthHeightPct == b.dualShoreDepthHeightPct &&
         a.propSubmarine == b.propSubmarine && a.propSubmarineWave == b.propSubmarineWave &&
         a.propBuoy == b.propBuoy && a.propBuoyWave == b.propBuoyWave &&
         a.propDuck == b.propDuck && a.propDuckWave == b.propDuckWave &&
@@ -16381,6 +16492,17 @@ static std::vector<Card> BuildPageCards(int page, bool showAll = false) {
             }
             c1.rows.push_back(mkTog(L"Keep Shoreline in Clean Date Mode", L"Show sceneries even without waves", &s_draft.shorelineInCleanDate));
             c1.rows.push_back(mkTog(L"Shoreline Reflections on Wave 1", L"Animated rippled reflections on the top wave", &s_draft.propWaterReflections));
+            bool hasDualCombo = (s_draft.customShore3.empty()) &&
+                ((s_draft.shorelineProp1 != ShorelineProp1::Off || !s_draft.customShore1.empty()) &&
+                 (s_draft.shorelineProp2 != ShorelineProp2::Off || !s_draft.customShore2.empty()));
+            if (showAll || hasDualCombo) {
+                c1.rows.push_back(mkTog(L"Combo Depth Haze", L"Soft atmospheric haze between shore1 foreground and shore2 background", &s_draft.dualShoreDepth));
+                if (showAll || s_draft.dualShoreDepth) {
+                    c1.rows.push_back(mkCmb(L"Haze Style", L"Choose seamless Soft Gradient or Classic 2-stop haze", &s_draft.dualShoreDepthStyle, {{L"Classic",0},{L"Soft Gradient",1}}, true));
+                    c1.rows.push_back(mkSld(L"Haze Opacity", L"Strength / transparency of the depth haze between layers", &s_draft.dualShoreDepthPct, 10, 100, L"%", 60));
+                    c1.rows.push_back(mkSld(L"Haze Height", L"Vertical height of the depth haze band", &s_draft.dualShoreDepthHeightPct, 30, 180, L"%", 100));
+                }
+            }
             c1.rows.push_back(mkSld(L"Shoreline Props Opacity", L"Opacity for Beach, Forest, custom sceneries & lighthouse", &s_draft.shorePropOpacityPct, 40, 100, L"%", 90));
             cs.push_back(std::move(c1));
             break;
@@ -16406,7 +16528,7 @@ static std::vector<Card> BuildPageCards(int page, bool showAll = false) {
                                  (_wcsicmp(s_draft.customShore2.c_str(), L"Desert.wdcscene") == 0) ||
                                  (_wcsicmp(s_draft.customShore3.c_str(), L"Desert.wdcscene") == 0);
             cW.rows.push_back(mkCmb(L"Weather Mode", L"Weather effects across sky, waves & sceneries", reinterpret_cast<int*>(&s_draft.weatherMode),
-                                    {{L"Clear",0},{L"Rain",1},{isDesertDraft ? L"Haze" : L"Snow",2},{L"Storm (Rain + Lightning)",3},{L"Sunny / Moonlit",4},{L"Random (Auto Cycle)",5}}));
+                                    {{L"Clear",0},{L"Rain",1},{isDesertDraft ? L"Haze" : L"Snow",2},{isDesertDraft ? L"Sandstorm" : L"Storm (Rain + Lightning)",3},{L"Sunny / Moonlit",4},{L"Random (Auto Cycle)",5}}));
             if (showAll || wm == 5) {
                 cW.rows.push_back(mkTog(L"Randomize Duration (10\u20133600 s)", L"Pick a fresh random interval for each weather change", &s_draft.weatherRandomTime, true));
                 if (showAll || !s_draft.weatherRandomTime)

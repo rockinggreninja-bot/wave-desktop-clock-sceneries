@@ -64,3 +64,6 @@ state.angle = state.angle + dt * speedScale * (1.2 + hoverMix * 1.5);
   - `fillQuad` / `fillPoly(col, x1, y1, x2, y2, ...)` / `fillGradPoly(cTop, cBot, x1, y1, ...)` / `drawPoly(col, strokeW, x1, y1, ...)`
 - **Wave 1 Reflections:**
   - `addReflection(xFrac, wTop, wBot, depth, slices, topCol, botCol)`
+
+## 6. Authoring & Depth-Layering Logic (For AI Models)
+For strict DSL pitfalls (no `? :` ternary, top-level `fn` rules), painter's-algorithm Z-order, cumulative atmospheric haze veils, and a copy-pasteable template + lint check, see [AI_SCENE_GUIDE.md](./AI_SCENE_GUIDE.md).

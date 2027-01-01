@@ -6,7 +6,7 @@
 let night = isNight;
 let inter = max(propHoverMix, clickEnv);
 let shoreLift = 0.0;
-if (shore1On > 0.5) { shoreLift = 12.0 * s; }
+if (shore1On > 0.5) { shoreLift = 16.0 * s; }
 let groundY = wy - 19 * s - shoreLift;
 let outC = rgba(34, 38, 48, 165); if (night) { outC = rgba(14, 18, 30, 165); }
 let cOut = rgba(22, 26, 36, 215);
@@ -56,6 +56,16 @@ pathBezier(ox + W * 0.18, groundY - 28 * s, ox + W * 0.45, groundY - 34 * s, ox 
 pathBezier(ox + W * 0.86, groundY - 30 * s, ox + W * 0.95, groundY - 22 * s, ox + W + 4, groundY - 12 * s);
 pathLine(ox + W + 4, wy + 18 * s); pathLine(ox - 4, wy + 18 * s); pathClose();
 if (isSnow) { pathFill(rgba(214, 228, 242, 238)); } else if (night) { pathFill(rgba(15, 25, 38, 238)); } else { pathFill(rgba(48, 92, 54, 242)); }
+// Subtle organic ridge highlights & distant rounded hill shrubs for background depth
+let hHiC = rgba(108, 164, 86, 118); if (night) { hHiC = rgba(52, 88, 102, 88); }
+if (isSnow) { hHiC = rgba(244, 250, 255, 165); }
+drawBezier(hHiC, 1.8 * s, ox + W * 0.04, groundY - 22 * s, ox + W * 0.24, groundY - 35 * s, ox + W * 0.44, groundY - 29 * s, ox + W * 0.62, groundY - 22 * s);
+drawBezier(hHiC, 1.6 * s, ox + W * 0.66, groundY - 21 * s, ox + W * 0.78, groundY - 32 * s, ox + W * 0.88, groundY - 26 * s, ox + W * 0.98, groundY - 18 * s);
+for hb = 0, 7 {
+    let hbx = ox + W * (0.06 + hb * 0.125);
+    let hby = groundY - (10 + mod(hb * 7, 12)) * s;
+    fillEllipse(rgba(36, 78, 44, 92), hbx - 4.5 * s, hby - 2.6 * s, 9.0 * s, 5.2 * s);
+}
 
 fn drawTree(xf, dy0, r0) {
     let tx = ox + W * xf; let ty = groundY - dy0 * s; let tr = r0 * s;
@@ -65,6 +75,10 @@ fn drawTree(xf, dy0, r0) {
     fillRect(tkC, tx - 1.6 * s, ty - tr * 0.55, 3.2 * s, tr * 0.65);
     fillEllipse(cD, tx - tr, ty - tr * 1.35, tr * 2, tr * 1.45);
     fillEllipse(cL, tx - tr * 0.78, ty - tr * 1.62, tr * 1.56, tr * 1.25);
+    // Subtle upper-left foliage texture highlight arc
+    let arcC = rgba(162, 206, 98, 95); if (night) { arcC = rgba(68, 118, 108, 72); }
+    if (isSnow) { arcC = rgba(252, 254, 255, 165); }
+    drawArc(arcC, 0.9 * s, tx - tr * 0.72, ty - tr * 1.56, tr * 1.38, tr * 1.05, 195, 95);
 }
 drawTree(0.03, 7, 12); drawTree(0.07, 6, 10); drawTree(0.30, 4, 8.5);
 drawTree(0.54, 4.5, 9); drawTree(0.72, 5, 10); drawTree(0.86, 5.5, 10.5); drawTree(0.96, 7, 11.5);
@@ -80,24 +94,61 @@ pathLine(ox + W + 4, wy + 24 * s); pathLine(ox - 4, wy + 24 * s); pathClose();
 if (isSnow) { pathFillGrad(rgb(234, 244, 254), rgb(194, 212, 230), ox, groundY - 4 * s, ox, wy + 4 * s); }
 else if (night) { pathFillGrad(rgb(28, 48, 32), rgb(18, 34, 24), ox, groundY - 4 * s, ox, wy + 4 * s); }
 else { pathFillGrad(rgb(162, 184, 66), rgb(118, 148, 48), ox, groundY - 4 * s, ox, wy + 4 * s); }
+// Varied organic grass-blade tufts & tiny clover/wildflowers along park lawn
+let gtCol = rgba(76, 118, 32, 135); if (night) { gtCol = rgba(24, 58, 42, 120); }
+if (isSnow) { gtCol = rgba(164, 188, 214, 115); }
+for gt = 0, 14 {
+    let gtx = ox + W * (0.03 + mod(gt * 0.071 + mod(gt, 3) * 0.017, 0.94));
+    let gty = groundY + (10.5 + mod(gt * 2.9, 6.2)) * s;
+    let gh = (1.6 + mod(gt, 3) * 0.6) * s;
+    drawLineCap(gtCol, 0.55 * s, gtx, gty, gtx - 0.8 * s, gty - gh);
+    drawLineCap(gtCol, 0.55 * s, gtx, gty, gtx + 0.7 * s, gty - gh * 1.05);
+    if (!isSnow && gt % 4 == 1) {
+        let fCol = rgba(248, 224, 98, 205); if (night) { fCol = rgba(196, 208, 162, 125); }
+        fillEllipse(fCol, gtx + 1.8 * s, gty - 1.4 * s, 1.3 * s, 1.3 * s);
+    }
+}
+// Soft curb shadow directly below the promenade walkway
+fillGradRect(rgba(22, 34, 16, 68), rgba(22, 34, 16, 0), ox - 4, groundY + 8.8 * s, W + 8, 2.8 * s);
 
 let walkC = rgba(224, 198, 146, 225); let wEdge = rgba(138, 114, 76, 115);
 if (night) { walkC = rgba(68, 62, 58, 210); wEdge = rgba(28, 26, 32, 115); }
 if (isSnow) { walkC = rgba(212, 224, 238, 220); }
 fillRect(walkC, ox - 4, groundY + 1 * s, W + 8, 7.8 * s);
 drawLine(wEdge, 0.7 * s, ox - 4, groundY + 1 * s, ox + W + 4, groundY + 1 * s);
-
-pathBegin();
-pathMove(ox - 4, waveY(ox - 4) - 5.5 * s);
-for i = 1, 24 {
-    let t = i / 24; let px = ox - 4 + t * (W + 8);
-    pathLine(px, waveY(px) - 5.5 * s - sin(t * pi() * 3) * 1.1 * s);
+// Subtle cobblestone / brick paver texture along the carnival promenade
+let pavCol = rgba(128, 102, 68, 72); if (night) { pavCol = rgba(18, 18, 28, 92); }
+if (isSnow) { pavCol = rgba(154, 174, 198, 78); }
+for pv = 0, 26 {
+    let pvx = ox + W * (pv / 26.0);
+    drawLine(pavCol, 0.35 * s, pvx, groundY + 1.4 * s, pvx, groundY + 4.8 * s);
+    let pvx2 = pvx + W * 0.019;
+    drawLine(pavCol, 0.35 * s, pvx2, groundY + 4.8 * s, pvx2, groundY + 8.4 * s);
 }
-pathLine(ox + W + 4, wy + 24 * s); pathLine(ox - 4, wy + 24 * s); pathClose();
-if (isSnow) { pathFill(rgb(206, 218, 232)); } else if (night) { pathFill(rgb(92, 78, 66)); } else { pathFill(rgb(228, 182, 126)); }
-let rockC = rgba(118, 112, 104, 235); if (night) { rockC = rgba(54, 54, 62, 235); }
-fn sRock(xf) { let rx = ox + W * xf; fillPie(rockC, rx - 2.4 * s, waveY(rx) - 5.2 * s, 4.8 * s, 3.2 * s, 180, 180); }
-sRock(0.08); sRock(0.22); sRock(0.37); sRock(0.56); sRock(0.74); sRock(0.92);
+drawLine(pavCol, 0.35 * s, ox - 4, groundY + 4.8 * s, ox + W + 4, groundY + 4.8 * s);
+
+// Hide beach sand strip & rocks when combined with a shore1 foreground (seamless continuous park!)
+if (shore1On < 0.5) {
+    pathBegin();
+    pathMove(ox - 4, waveY(ox - 4) - 5.5 * s);
+    for i = 1, 24 {
+        let t = i / 24; let px = ox - 4 + t * (W + 8);
+        pathLine(px, waveY(px) - 5.5 * s - sin(t * pi() * 3) * 1.1 * s);
+    }
+    pathLine(ox + W + 4, wy + 24 * s); pathLine(ox - 4, wy + 24 * s); pathClose();
+    if (isSnow) { pathFill(rgb(206, 218, 232)); } else if (night) { pathFill(rgb(92, 78, 66)); } else { pathFill(rgb(228, 182, 126)); }
+    // Subtle organic sand speckles along bottom shoreline strip
+    let sdCol = rgba(138, 102, 62, 68); if (night) { sdCol = rgba(36, 32, 42, 78); }
+    if (isSnow) { sdCol = rgba(146, 168, 194, 72); }
+    for sd = 0, 14 {
+        let sdx = ox + W * (0.04 + mod(sd * 0.068, 0.92));
+        let sdy = waveY(sdx) - 2.6 * s + mod(sd * 1.3, 3.2) * s;
+        fillEllipse(sdCol, sdx, sdy, 1.4 * s, 0.85 * s);
+    }
+    let rockC = rgba(118, 112, 104, 235); if (night) { rockC = rgba(54, 54, 62, 235); }
+    fn sRock(xf) { let rx = ox + W * xf; fillPie(rockC, rx - 2.4 * s, waveY(rx) - 5.2 * s, 4.8 * s, 3.2 * s, 180, 180); }
+    sRock(0.08); sRock(0.22); sRock(0.37); sRock(0.56); sRock(0.74); sRock(0.92);
+}
 
 // Nighttime-ONLY sweeping carnival spotlights
 if (night) {
@@ -231,6 +282,8 @@ for sc = 0, 7 {
     let sx = tentX - tentW * 0.50 + sc * (tentW / 8);
     if (sc % 2 == 0) { fillPie(tentRd, sx, eaveY - 1 * s, tentW / 8, 3.6 * s, 0, 180); }
     else { fillPie(tentCr, sx, eaveY - 1 * s, tentW / 8, 3.6 * s, 0, 180); }
+    // Subtle glowing marquee bulb dots along the Big-Top eave at night!
+    if (night) { fillEllipse(rgb(255, 234, 132), sx + tentW / 16 - 0.7 * s, eaveY + 1.0 * s, 1.4 * s, 1.4 * s); }
 }
 let wrC = rgba(255, 226, 128, lerp(140, 215, night));
 drawBezier(wrC, 0.75 * s, tentX - tentW * 0.34, sPkY, tentX - tentW * 0.18, sPkY + 2 * s, tentX - tentW * 0.08, cPkY + 6 * s, tentX, cPkY - 2 * s);
@@ -250,6 +303,11 @@ if (night) {
 }
 fillRect(rgb(232, 184, 72), carX - 3.2 * s, carRY, 6.4 * s, 15 * s); drawRect(outC, 0.9 * s, carX - 3.2 * s, carRY, 6.4 * s, 15 * s);
 fillRect(rgb(232, 168, 62), carX - carW * 0.48, groundY - 3 * s, carW * 0.96, 3 * s); drawRect(outC, 0.9 * s, carX - carW * 0.48, groundY - 3 * s, carW * 0.96, 3 * s);
+// Decorative wood-panel seam lines along carousel base platform
+for cp = 1, 7 {
+    let cpx = carX - carW * 0.48 + (carW * 0.96) * (cp / 8.0);
+    drawLine(rgba(128, 82, 32, 125), 0.35 * s, cpx, groundY - 2.8 * s, cpx, groundY - 0.2 * s);
+}
 for h = 0, 4 {
     let ang = state.carousel + h * (pi() * 2 / 5);
     let hx = carX + sin(ang) * carW * 0.36;
@@ -312,6 +370,11 @@ fn drawBooth(xf, byOff, bw0, bh0, bType, wallC, awnC) {
     let inC = rgba(244, 204, 136, 240); if (night) { inC = rgba(255, 212, 108, 252); }
     fillRect(wallC, bx - bw * 0.5, byBot - bh, bw, bh);
     fillRect(inC, bx - bw * 0.44, byBot - bh * 0.85, bw * 0.88, bh * 0.50);
+    // Subtle vertical wood-plank seams on booth lower front wall
+    for wp = 1, 3 {
+        let wpx = bx - bw * 0.5 + bw * (wp / 4.0);
+        drawLine(rgba(34, 24, 18, 72), 0.32 * s, wpx, byBot - bh * 0.34, wpx, byBot);
+    }
     drawRect(outC, 0.9 * s, bx - bw * 0.5, byBot - bh, bw, bh);
     // Shopkeeper
     let skX = bx + lerp(0, bw * 0.28, bType == 1); let skY = byBot - bh * 0.36;
@@ -435,7 +498,7 @@ if (!night) {
             }
         }
         let ux = ox + W * 0.515 + sin(time * 0.55) * 7.5 * s; let uy = showY - uHop;
-        fillEllipse(rgba(18, 22, 30, 75), ux - 2 * s, showY - 0.5 * s, 4 * s, 1.2 * s);
+        fillEllipse(rgba(18, 22, 30, 92), ux - 2.6 * s, showY - 0.6 * s, 5.2 * s, 1.4 * s);
         save(); translate(ux, uy - 4 * s); rotate(uTilt); translate(-ux, -(uy - 4 * s));
         drawEllipse(rgba(34, 38, 46, 245), 1.05 * s, ux - 2 * s, uy - 4 * s, 4 * s, 4 * s);
         drawLine(rgba(212, 174, 62, 245), 1 * s, ux, uy - 2 * s, ux, uy - 5.2 * s);
